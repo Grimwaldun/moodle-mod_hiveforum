@@ -132,10 +132,14 @@ final class api_test extends \advanced_testcase {
         $this->assertEquals(1, api::get_discussions($this->forum, $uid, 'all', 'zebra')['total']);
         $this->assertEquals(1, api::get_discussions($this->forum, $uid, 'all', 'ALPHA')['total']);
         $this->assertEquals(1, api::get_discussions($this->forum, $uid, 'all', '', '#Physics')['total']);
-        $this->assertEquals('Beta question', api::get_discussions($this->forum, $uid, 'all', '', '', 'popular')['discussions'][0]->name);
+        $popular = api::get_discussions($this->forum, $uid, 'all', '', '', 'popular');
+        $this->assertEquals('Beta question', $popular['discussions'][0]->name);
 
         $counts = api::get_filter_counts($this->forum, $uid);
-        $this->assertEquals(['all' => 2, 'unread' => 1, 'following' => 1, 'questions' => 1, 'unanswered' => 1, 'mine' => 1], $counts);
+        $this->assertEquals(
+            ['all' => 2, 'unread' => 1, 'following' => 1, 'questions' => 1, 'unanswered' => 1, 'mine' => 1],
+            $counts
+        );
 
         api::mark_all_read($this->forum, $uid);
         $this->assertEquals(0, api::count_unread($this->forum, $uid));

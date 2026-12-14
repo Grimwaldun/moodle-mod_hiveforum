@@ -137,7 +137,8 @@ final class subscriptions {
         // Remove discussion-level choices that now duplicate or contradict the forum choice.
         $DB->delete_records_select(
             'hiveforum_subscriptions',
-            'userid = :userid AND state = :state AND discussion IN (SELECT id FROM {hiveforum_discussions} WHERE hiveforum = :forumid)',
+            'userid = :userid AND state = :state
+             AND discussion IN (SELECT id FROM {hiveforum_discussions} WHERE hiveforum = :forumid)',
             ['userid' => $userid, 'state' => $subscribed ? 0 : 1, 'forumid' => $forum->instance->id]
         );
     }
@@ -277,7 +278,12 @@ final class subscriptions {
         if ($mode === self::FORCED) {
             $followers = array_keys($potential);
         } else {
-            $forumstates = $DB->get_records_menu('hiveforum_forum_subs', ['hiveforum' => $forum->instance->id], '', 'userid, state');
+            $forumstates = $DB->get_records_menu(
+                'hiveforum_forum_subs',
+                ['hiveforum' => $forum->instance->id],
+                '',
+                'userid, state'
+            );
             $discstates = $DB->get_records_menu('hiveforum_subscriptions', ['discussion' => $discussion->id], '', 'userid, state');
             $followers = [];
             $candidates = $mode === self::AUTO ? array_keys($potential) : array_keys($forumstates);

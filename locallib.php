@@ -23,8 +23,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Fetch discussion summaries for the list view, with unread state,
  * reaction counts and tags attached - shaped for the mustache template.
@@ -101,6 +99,13 @@ function hiveforum_get_discussion_summaries($hiveforumid, $userid, $filter = 'al
     return $summaries;
 }
 
+/**
+ * Build the initials shown in a user's avatar.
+ *
+ * @param string $firstname
+ * @param string $lastname
+ * @return string upper-cased initials
+ */
 function hiveforum_initials($firstname, $lastname) {
     $a = mb_substr($firstname, 0, 1);
     $b = mb_substr($lastname, 0, 1);
@@ -110,6 +115,9 @@ function hiveforum_initials($firstname, $lastname) {
 /**
  * Updates the weekly contribution streak for a user after they post.
  * Called from post-creation logic (external API / classes/local/posts.php).
+ *
+ * @param int $hiveforumid
+ * @param int $userid
  */
 function hiveforum_bump_streak($hiveforumid, $userid) {
     global $DB;

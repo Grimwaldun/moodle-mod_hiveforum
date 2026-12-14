@@ -49,7 +49,8 @@ class discussion_deleted extends \core\event\base {
      * @return string
      */
     public function get_description() {
-        return "The user with id '{$this->userid}' deleted the discussion with id '{$this->objectid}' in the hiveforum with course module id '{$this->contextinstanceid}'.";
+        return "The user with id '{$this->userid}' deleted the discussion with id '{$this->objectid}' " .
+            "in the hiveforum with course module id '{$this->contextinstanceid}'.";
     }
 
     /**
