@@ -56,7 +56,7 @@ function xmldb_hiveforum_upgrade($oldversion) {
             $DB->execute('UPDATE {hiveforum_streaks} SET beststreak = currentstreak');
         }
 
-        // Subscriptions ("following").
+        // Create the table storing which users follow which discussions.
         $table = new xmldb_table('hiveforum_subscriptions');
         if (!$dbman->table_exists($table)) {
             $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
@@ -73,7 +73,14 @@ function xmldb_hiveforum_upgrade($oldversion) {
         // Backfill usermodified / timemodified from existing posts, and auto-follow for authors.
         $discussions = $DB->get_recordset('hiveforum_discussions', null, '', 'id, userid');
         foreach ($discussions as $d) {
-            $last = $DB->get_records('hiveforum_posts', ['discussion' => $d->id], 'timecreated DESC, id DESC', 'id, userid, timecreated', 0, 1);
+            $last = $DB->get_records(
+                'hiveforum_posts',
+                ['discussion' => $d->id],
+                'timecreated DESC, id DESC',
+                'id, userid, timecreated',
+                0,
+                1
+            );
             if ($last) {
                 $last = reset($last);
                 $DB->update_record('hiveforum_discussions', (object) [

@@ -327,8 +327,8 @@ final class exporter {
     /**
      * Normalise reaction counters into an ordered list.
      *
-     * @param array<string,int> $counts
-     * @param array<string,bool> $mine
+     * @param int[] $counts reaction type => count
+     * @param bool[] $mine reaction type => whether the current user reacted
      * @return array<int, array{type: string, count: int, active: bool}>
      */
     public static function reaction_list(array $counts, array $mine = []): array {

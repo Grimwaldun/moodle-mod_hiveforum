@@ -43,7 +43,8 @@ class backup_hiveforum_activity_structure_step extends backup_activity_structure
 
         $discussions = new backup_nested_element('discussions');
         $discussion = new backup_nested_element('discussion', ['id'], [
-            'userid', 'name', 'firstpost', 'pinned', 'resolved', 'posttype', 'usermodified', 'groupid', 'timecreated', 'timemodified',
+            'userid', 'name', 'firstpost', 'pinned', 'resolved', 'posttype', 'usermodified', 'groupid',
+            'timecreated', 'timemodified',
         ]);
 
         $tags = new backup_nested_element('tags');

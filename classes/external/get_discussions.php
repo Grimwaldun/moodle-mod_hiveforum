@@ -74,7 +74,10 @@ class get_discussions extends external_api {
     ): array {
         global $USER;
 
-        $params = self::validate_parameters(self::execute_parameters(), compact('cmid', 'filter', 'search', 'tag', 'sort', 'page', 'groupid'));
+        $params = self::validate_parameters(
+            self::execute_parameters(),
+            compact('cmid', 'filter', 'search', 'tag', 'sort', 'page', 'groupid')
+        );
         $forum = forum::from_cmid($params['cmid']);
         self::validate_context($forum->context);
         require_capability('mod/hiveforum:view', $forum->context);

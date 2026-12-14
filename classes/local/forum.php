@@ -50,7 +50,7 @@ final class forum {
         /** @var stdClass hiveforum record */
         public readonly stdClass $instance,
         /** @var \cm_info|stdClass course module */
-        public readonly object $cm,
+        public readonly \cm_info|stdClass $cm,
         /** @var stdClass course record */
         public readonly stdClass $course,
         /** @var context_module module context */

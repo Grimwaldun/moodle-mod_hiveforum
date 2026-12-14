@@ -65,10 +65,20 @@ class create_discussion extends external_api {
      * @param int $groupid
      * @return array
      */
-    public static function execute(int $cmid, string $name, string $message, bool $isquestion = false, array $tags = [], int $groupid = -1): array {
+    public static function execute(
+        int $cmid,
+        string $name,
+        string $message,
+        bool $isquestion = false,
+        array $tags = [],
+        int $groupid = -1
+    ): array {
         global $USER;
 
-        $params = self::validate_parameters(self::execute_parameters(), compact('cmid', 'name', 'message', 'isquestion', 'tags', 'groupid'));
+        $params = self::validate_parameters(
+            self::execute_parameters(),
+            compact('cmid', 'name', 'message', 'isquestion', 'tags', 'groupid')
+        );
         $forum = forum::from_cmid($params['cmid']);
         self::validate_context($forum->context);
         $forum->require($forum->can_start_discussion(), 'newdiscussion');

@@ -59,7 +59,14 @@ final class notifier {
      * @param stdClass $user recipient
      * @param string $kind 'reply', 'discussion' or 'mention'
      */
-    public static function send_post(forum $forum, stdClass $discussion, stdClass $post, stdClass $author, stdClass $user, string $kind): void {
+    public static function send_post(
+        forum $forum,
+        stdClass $discussion,
+        stdClass $post,
+        stdClass $author,
+        stdClass $user,
+        string $kind
+    ): void {
         $url = new url('/mod/hiveforum/discuss.php', ['d' => $discussion->id], 'p' . $post->id);
         $discussionname = format_string($discussion->name, true, ['context' => $forum->context]);
         $html = format_text(

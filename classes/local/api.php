@@ -653,7 +653,13 @@ final class api {
      * @param int|null $format keep the current format when null
      * @return stdClass updated post
      */
-    public static function update_post(forum $forum, stdClass $discussion, stdClass $post, string $message, ?int $format = null): stdClass {
+    public static function update_post(
+        forum $forum,
+        stdClass $discussion,
+        stdClass $post,
+        string $message,
+        ?int $format = null
+    ): stdClass {
         global $DB;
 
         $forum->require_discussion_in_forum($discussion);

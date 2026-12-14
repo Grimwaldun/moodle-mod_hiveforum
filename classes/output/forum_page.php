@@ -90,7 +90,17 @@ class forum_page implements \core\output\renderable, react_component_renderable 
         $exporter = new exporter($forum);
         $userid = (int) $USER->id;
         $group = $this->activegroup;
-        $list = api::get_discussions($forum, $userid, $this->filter, $this->search, $this->tag, $this->sort, 0, api::PERPAGE, $group);
+        $list = api::get_discussions(
+            $forum,
+            $userid,
+            $this->filter,
+            $this->search,
+            $this->tag,
+            $this->sort,
+            0,
+            api::PERPAGE,
+            $group
+        );
         $realuser = isloggedin() && !isguestuser();
 
         $this->props = [

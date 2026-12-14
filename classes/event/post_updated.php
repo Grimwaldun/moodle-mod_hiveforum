@@ -49,7 +49,8 @@ class post_updated extends \core\event\base {
      * @return string
      */
     public function get_description() {
-        return "The user with id '{$this->userid}' updated the post with id '{$this->objectid}' in the discussion with id '{$this->other['discussionid']}'.";
+        return "The user with id '{$this->userid}' updated the post with id '{$this->objectid}' " .
+            "in the discussion with id '{$this->other['discussionid']}'.";
     }
 
     /**
