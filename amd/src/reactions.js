@@ -1,5 +1,10 @@
 // mod_hiveforum reactions - lightweight AJAX reaction toggling.
 // Calls the mod_hiveforum_toggle_reaction external function (see classes/external/toggle_reaction.php).
+//
+// @module     mod_hiveforum/reactions
+// @author     Grimwaldun <crymson.dev@gmail.com>
+// @copyright  2026 Hiveforum contributors
+// @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
 import Ajax from 'core/ajax';
 import Notification from 'core/notification';

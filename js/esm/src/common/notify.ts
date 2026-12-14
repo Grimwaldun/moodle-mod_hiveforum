@@ -18,6 +18,7 @@
  * plugin looks and behaves like the rest of the site.
  *
  * @module     mod_hiveforum/common/notify
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

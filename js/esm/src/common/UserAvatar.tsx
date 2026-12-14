@@ -17,6 +17,7 @@
  * Avatars (Moodle design system), avatar stacks and the contribution streak chip.
  *
  * @module     mod_hiveforum/common/UserAvatar
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

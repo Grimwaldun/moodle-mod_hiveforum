@@ -20,6 +20,7 @@ namespace mod_hiveforum\event;
  * The instance list (index.php) viewed event.
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -18,6 +18,7 @@
  * (focus trap, Escape and backdrop handled by the browser).
  *
  * @module     mod_hiveforum/common/ConfirmDialog
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

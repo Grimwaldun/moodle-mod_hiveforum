@@ -23,6 +23,7 @@ use mod_hiveforum\external\set_preferences;
  * Subscriptions, mentions, digests, completion rules, report and posting restrictions.
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

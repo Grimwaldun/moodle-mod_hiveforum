@@ -27,6 +27,7 @@ use mod_hiveforum\local\forum;
  * Accept (or un-accept) a reply as the answer of a question.
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

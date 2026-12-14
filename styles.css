@@ -5,6 +5,8 @@
  * colour and Moodle's colour mode ([data-bs-theme="dark"]). The only colour of its own is
  * "honey", reserved for questions, streaks and unread markers. Its signature shape is the
  * hexagon: avatars, unread markers and the empty state.
+ *
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  */
 
 .hf {

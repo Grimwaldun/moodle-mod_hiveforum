@@ -29,6 +29,7 @@ use mod_hiveforum\local\forum;
  * Fetch a discussion with all its posts (used for live refresh of the thread).
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

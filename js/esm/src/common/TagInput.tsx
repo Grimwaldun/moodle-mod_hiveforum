@@ -17,6 +17,7 @@
  * Chip-style tag input: Enter, comma or Tab adds a tag, Backspace removes the last one.
  *
  * @module     mod_hiveforum/common/TagInput
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

@@ -70,7 +70,7 @@ function RelativeTime({ timestamp, className }) {
     void 0,
     false,
     {
-      fileName: "../plugin/hiveforum/js/esm/src/common/time.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/time.tsx",
       lineNumber: 97,
       columnNumber: 9
     },
