@@ -20,6 +20,7 @@
  * so the UI renders instantly in the right language, without a string round-trip.
  *
  * @module     mod_hiveforum/common/i18n
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

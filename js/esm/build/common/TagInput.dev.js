@@ -35,7 +35,7 @@ function TagInput({ tags, onChange, suggestions = [] }) {
   const full = tags.length >= MAX_TAGS;
   return /* @__PURE__ */ jsxDEV("div", { className: "hf-taginput", children: [
     /* @__PURE__ */ jsxDEV(Icon, { name: "tag", size: 15, className: "hf-taginput__icon" }, void 0, false, {
-      fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
       lineNumber: 65,
       columnNumber: 13
     }, this),
@@ -49,7 +49,7 @@ function TagInput({ tags, onChange, suggestions = [] }) {
           onClick: () => onChange(tags.filter((x) => x !== tag)),
           "aria-label": t("removetag", tag),
           children: /* @__PURE__ */ jsxDEV(Icon, { name: "x", size: 12 }, void 0, false, {
-            fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+            fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
             lineNumber: 71,
             columnNumber: 25
           }, this)
@@ -57,20 +57,20 @@ function TagInput({ tags, onChange, suggestions = [] }) {
         void 0,
         false,
         {
-          fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+          fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
           lineNumber: 69,
           columnNumber: 21
         },
         this
       )
     ] }, tag, true, {
-      fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
       lineNumber: 67,
       columnNumber: 17
     }, this)),
     !full && /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV("label", { htmlFor: id, className: "visually-hidden", children: t("addtags") }, void 0, false, {
-        fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+        fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
         lineNumber: 77,
         columnNumber: 21
       }, this),
@@ -89,28 +89,28 @@ function TagInput({ tags, onChange, suggestions = [] }) {
         void 0,
         false,
         {
-          fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+          fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
           lineNumber: 78,
           columnNumber: 21
         },
         this
       ),
       suggestions.length > 0 && /* @__PURE__ */ jsxDEV("datalist", { id: listId, children: suggestions.filter((s) => !tags.includes(s)).map((s) => /* @__PURE__ */ jsxDEV("option", { value: s }, s, false, {
-        fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+        fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
         lineNumber: 90,
         columnNumber: 86
       }, this)) }, void 0, false, {
-        fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+        fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
         lineNumber: 89,
         columnNumber: 25
       }, this)
     ] }, void 0, true, {
-      fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
       lineNumber: 76,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {
-    fileName: "../plugin/hiveforum/js/esm/src/common/TagInput.tsx",
+    fileName: "public/mod/hiveforum/js/esm/src/common/TagInput.tsx",
     lineNumber: 64,
     columnNumber: 9
   }, this);

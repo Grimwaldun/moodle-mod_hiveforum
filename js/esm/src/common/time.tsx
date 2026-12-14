@@ -17,6 +17,7 @@
  * Relative times ("il y a 5 min") that refresh themselves, in the user's language and timezone.
  *
  * @module     mod_hiveforum/common/time
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

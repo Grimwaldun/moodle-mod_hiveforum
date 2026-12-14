@@ -20,6 +20,7 @@
  * separate buttons above it (filtering by tag).
  *
  * @module     mod_hiveforum/forum/DiscussionCard
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

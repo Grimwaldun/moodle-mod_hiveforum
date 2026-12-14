@@ -65,7 +65,7 @@ function Icon({ name, size = 18, className = "", label }) {
       "aria-label": label,
       focusable: "false",
       children: /* @__PURE__ */ jsxDEV("path", { d: PATHS[name] }, void 0, false, {
-        fileName: "../plugin/hiveforum/js/esm/src/common/Icon.tsx",
+        fileName: "public/mod/hiveforum/js/esm/src/common/Icon.tsx",
         lineNumber: 91,
         columnNumber: 13
       }, this)
@@ -73,7 +73,7 @@ function Icon({ name, size = 18, className = "", label }) {
     void 0,
     false,
     {
-      fileName: "../plugin/hiveforum/js/esm/src/common/Icon.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/Icon.tsx",
       lineNumber: 76,
       columnNumber: 9
     },

@@ -120,7 +120,7 @@ function useMentions({ source, textareaRef, value, setValue }) {
     startMention,
     enabled: Boolean(source),
     list: open ? /* @__PURE__ */ jsxDEV(MentionList, { id: listId, users: results, active, onChoose: choose, onHover: setActive }, void 0, false, {
-      fileName: "../plugin/hiveforum/js/esm/src/common/Mentions.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
       lineNumber: 169,
       columnNumber: 13
     }, this) : null
@@ -143,17 +143,17 @@ function MentionList({ id, users, active, onChoose, onHover }) {
       onMouseEnter: () => onHover(index),
       children: [
         /* @__PURE__ */ jsxDEV(UserAvatar, { user, size: "md", decorative: true }, void 0, false, {
-          fileName: "../plugin/hiveforum/js/esm/src/common/Mentions.tsx",
+          fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
           lineNumber: 197,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV("span", { className: "hf-mentions__name", children: user.fullname }, void 0, false, {
-          fileName: "../plugin/hiveforum/js/esm/src/common/Mentions.tsx",
+          fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
           lineNumber: 198,
           columnNumber: 21
         }, this),
         user.isstaff && /* @__PURE__ */ jsxDEV("span", { className: "hf-badge hf-badge--staff", children: t("staff") }, void 0, false, {
-          fileName: "../plugin/hiveforum/js/esm/src/common/Mentions.tsx",
+          fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
           lineNumber: 199,
           columnNumber: 38
         }, this)
@@ -162,13 +162,13 @@ function MentionList({ id, users, active, onChoose, onHover }) {
     user.id,
     true,
     {
-      fileName: "../plugin/hiveforum/js/esm/src/common/Mentions.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
       lineNumber: 185,
       columnNumber: 17
     },
     this
   )) }, void 0, false, {
-    fileName: "../plugin/hiveforum/js/esm/src/common/Mentions.tsx",
+    fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
     lineNumber: 183,
     columnNumber: 9
   }, this);

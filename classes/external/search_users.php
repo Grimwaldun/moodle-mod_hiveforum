@@ -31,6 +31,7 @@ use mod_hiveforum\local\mentions;
  * Only users who can see the discussion are returned (capability, enrolment and groups).
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

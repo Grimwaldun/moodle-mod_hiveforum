@@ -17,6 +17,7 @@
  * Reactions: interactive chips on posts (optimistic update), read-only summary on cards.
  *
  * @module     mod_hiveforum/common/ReactionBar
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

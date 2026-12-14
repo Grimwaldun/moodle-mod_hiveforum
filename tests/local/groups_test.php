@@ -28,6 +28,7 @@ use mod_hiveforum\external\toggle_reaction;
  * Users: a teacher (access all groups), alice in group A, bob in group B, carol in no group.
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

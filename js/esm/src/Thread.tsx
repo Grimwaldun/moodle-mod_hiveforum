@@ -20,6 +20,7 @@
  * Mounted by core/react_autoinit from data-react-component="@moodle/lms/mod_hiveforum/Thread".
  *
  * @module     mod_hiveforum/Thread
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
