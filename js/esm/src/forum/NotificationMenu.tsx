@@ -17,6 +17,7 @@
  * Notification preferences of the current user: forum subscription and daily digest.
  *
  * @module     mod_hiveforum/forum/NotificationMenu
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

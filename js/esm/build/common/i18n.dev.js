@@ -14,7 +14,7 @@ import { createContext, useCallback, useContext } from "react";
 const StringsContext = createContext({});
 function StringsProvider({ strings, children }) {
   return /* @__PURE__ */ jsxDEV(StringsContext.Provider, { value: strings, children }, void 0, false, {
-    fileName: "../plugin/hiveforum/js/esm/src/common/i18n.tsx",
+    fileName: "public/mod/hiveforum/js/esm/src/common/i18n.tsx",
     lineNumber: 32,
     columnNumber: 12
   }, this);

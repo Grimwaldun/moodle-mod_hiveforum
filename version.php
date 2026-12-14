@@ -18,6 +18,7 @@
  * Version information for mod_hiveforum.
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_hiveforum';
-$plugin->version   = 2026102800;
+$plugin->version   = 2026121400;
 $plugin->requires  = 2026100500; // Moodle 5.3 (React/ESM front-end).
 $plugin->supported = [503, 503];
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.3.0';
+$plugin->release   = '0.3.1';

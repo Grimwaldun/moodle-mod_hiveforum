@@ -22,6 +22,7 @@ namespace mod_hiveforum\local;
  * Every figure is computed with a handful of aggregate queries, whatever the number of participants.
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

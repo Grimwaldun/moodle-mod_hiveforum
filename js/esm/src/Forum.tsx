@@ -22,6 +22,7 @@
  * sync so reload / back / sharing a link restore the same view.
  *
  * @module     mod_hiveforum/Forum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

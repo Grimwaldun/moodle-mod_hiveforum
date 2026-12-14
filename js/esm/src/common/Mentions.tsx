@@ -21,6 +21,7 @@
  * "@[Name](user:id)", which the server turns into a profile link and a notification.
  *
  * @module     mod_hiveforum/common/Mentions
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

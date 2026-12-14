@@ -30,6 +30,7 @@ use mod_hiveforum\local\forum;
  * instantly, without a round trip.
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

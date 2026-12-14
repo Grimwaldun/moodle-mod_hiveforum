@@ -18,6 +18,7 @@
  * Escape to cancel, and an unsent draft kept in the browser.
  *
  * @module     mod_hiveforum/common/Composer
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

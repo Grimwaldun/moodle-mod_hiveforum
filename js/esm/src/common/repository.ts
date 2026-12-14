@@ -17,6 +17,7 @@
  * Data-access layer: every web service call of the plugin lives here.
  *
  * @module     mod_hiveforum/common/repository
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

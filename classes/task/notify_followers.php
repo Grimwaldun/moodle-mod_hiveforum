@@ -28,6 +28,7 @@ use mod_hiveforum\local\subscriptions;
  * Runs as an ad-hoc task so posting stays instant whatever the number of followers.
  *
  * @package    mod_hiveforum
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

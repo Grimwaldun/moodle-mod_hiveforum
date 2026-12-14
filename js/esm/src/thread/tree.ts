@@ -17,6 +17,7 @@
  * Build the reply tree from the flat list of posts returned by the server.
  *
  * @module     mod_hiveforum/thread/tree
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

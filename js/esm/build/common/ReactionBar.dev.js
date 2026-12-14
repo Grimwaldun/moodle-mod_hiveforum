@@ -41,28 +41,28 @@ function ReactionBar({ postid, reactions, canreact, onChange }) {
     const label = t(`reaction_${r.type}`);
     const content = /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV("span", { className: `hf-reaction__emoji ${pop === r.type ? "is-popping" : ""}`, "aria-hidden": "true", children: emojiOf(r.type) }, void 0, false, {
-        fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+        fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
         lineNumber: 77,
         columnNumber: 25
       }, this),
       /* @__PURE__ */ jsxDEV("span", { className: "hf-reaction__count", "aria-hidden": "true", children: r.count > 0 ? r.count : "" }, void 0, false, {
-        fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+        fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
         lineNumber: 80,
         columnNumber: 25
       }, this),
       /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: t("reactioncount", { reaction: label, count: r.count }) }, void 0, false, {
-        fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+        fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
         lineNumber: 81,
         columnNumber: 25
       }, this)
     ] }, void 0, true, {
-      fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
       lineNumber: 76,
       columnNumber: 21
     }, this);
     if (!canreact) {
       return /* @__PURE__ */ jsxDEV("span", { className: "hf-reaction is-static", children: content }, r.type, false, {
-        fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+        fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
         lineNumber: 85,
         columnNumber: 28
       }, this);
@@ -80,14 +80,14 @@ function ReactionBar({ postid, reactions, canreact, onChange }) {
       r.type,
       false,
       {
-        fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+        fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
         lineNumber: 88,
         columnNumber: 21
       },
       this
     );
   }) }, void 0, false, {
-    fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+    fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
     lineNumber: 72,
     columnNumber: 9
   }, this);
@@ -101,26 +101,26 @@ function ReactionSummary({ reactions }) {
   }
   return /* @__PURE__ */ jsxDEV("span", { className: "hf-reaction-summary", title: reactions.filter((r) => r.count).map((r) => `${emojiOf(r.type)} ${r.count}`).join("  "), children: [
     /* @__PURE__ */ jsxDEV("span", { className: "hf-reaction-summary__emojis", "aria-hidden": "true", children: reactions.filter((r) => r.count > 0).map((r) => /* @__PURE__ */ jsxDEV("span", { children: emojiOf(r.type) }, r.type, false, {
-      fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
       lineNumber: 117,
       columnNumber: 66
     }, this)) }, void 0, false, {
-      fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
       lineNumber: 116,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("span", { "aria-hidden": "true", children: total }, void 0, false, {
-      fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
       lineNumber: 119,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: t("reactionstotal", total) }, void 0, false, {
-      fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+      fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
       lineNumber: 120,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
-    fileName: "../plugin/hiveforum/js/esm/src/common/ReactionBar.tsx",
+    fileName: "public/mod/hiveforum/js/esm/src/common/ReactionBar.tsx",
     lineNumber: 114,
     columnNumber: 9
   }, this);

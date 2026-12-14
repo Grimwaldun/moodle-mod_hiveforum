@@ -17,6 +17,7 @@
  * Discussion header: badges, title (renamable), tags, follow / pin / resolve.
  *
  * @module     mod_hiveforum/thread/ThreadHeader
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
