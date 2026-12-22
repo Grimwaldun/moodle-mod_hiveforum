@@ -24,7 +24,14 @@
     {
         "fulleditorurl": "#",
         "capabilities": {"canstart": true},
-        "discussions": [{"name": "Hello", "url": "#", "replycount": 2, "author": {"fullname": "Ada"}}]
+        "discussions": [
+            {
+                "name": "Hello",
+                "url": "#",
+                "replycount": 2,
+                "author": {"fullname": "Ada"}
+            }
+        ]
     }
 }}
 <div class="hf-noscript">
@@ -34,7 +41,7 @@
     <ul class="list-unstyled">
         {{#discussions}}
             <li class="mb-2">
-                <a href="{{url}}"><strong>{{{name}}}</strong></a>
+                <a href="{{url}}"><strong>{{name}}</strong></a>
                 <span class="text-muted"> &middot; {{author.fullname}} &middot; {{#str}}repliescount, mod_hiveforum, {{replycount}}{{/str}}</span>
             </li>
         {{/discussions}}

@@ -8,6 +8,7 @@
 
 import Ajax from 'core/ajax';
 import Notification from 'core/notification';
+import Templates from 'core/templates';
 
 const SELECTORS = {
     REACTION_BUTTON: '[data-action="hiveforum-react"]',
@@ -23,6 +24,25 @@ const toggleReaction = (postid, reactiontype) => {
     }])[0];
 };
 
+/**
+ * Render a template and insert it right after the reference element.
+ *
+ * @param {HTMLElement} reference Element after which the rendered template is inserted.
+ * @param {String} template Template name.
+ * @param {Object} context Template context.
+ * @returns {Promise}
+ */
+const renderAfter = (reference, template, context) => {
+    const placeholder = document.createElement('div');
+    reference.after(placeholder);
+    return Templates.renderForPromise(template, context)
+        .then(({html, js}) => Templates.replaceNode(placeholder, html, js))
+        .catch((error) => {
+            placeholder.remove();
+            return Notification.exception(error);
+        });
+};
+
 const handleReply = (trigger) => {
     const postid = trigger.dataset.postid;
     const postContainer = trigger.closest('.hiveforum-post');
@@ -33,25 +53,18 @@ const handleReply = (trigger) => {
         return;
     }
 
-    // Basic reply form template.
-    const sesskey = M.cfg.sesskey;
-    const discussionid = new URLSearchParams(window.location.search).get('d');
+    const context = {
+        actionurl: `${M.cfg.wwwroot}/mod/hiveforum/post.php`,
+        discussionid: parseInt(new URLSearchParams(window.location.search).get('d'), 10) || 0,
+        parentid: parseInt(postid, 10),
+        sesskey: M.cfg.sesskey,
+    };
 
-    const formHtml = `
-        <form method="post" action="${M.cfg.wwwroot}/mod/hiveforum/post.php"
-              class="hiveforum-reply-form mt-3" data-parent="${postid}">
-            <input type="hidden" name="discussion" value="${discussionid}">
-            <input type="hidden" name="parent" value="${postid}">
-            <input type="hidden" name="sesskey" value="${sesskey}">
-            <textarea name="message" class="form-control" rows="3" placeholder="Votre réponse..." required></textarea>
-            <div class="hiveforum-reply-actions mt-2 text-right">
-                <button type="submit" class="hiveforum-btn hiveforum-btn-primary">Répondre</button>
-            </div>
-        </form>
-    `;
-
-    postContainer.insertAdjacentHTML('afterend', formHtml);
-    postContainer.nextElementSibling.querySelector('textarea').focus();
+    renderAfter(postContainer, 'mod_hiveforum/reply_form', context).then(() => {
+        const form = postContainer.parentElement.querySelector(`.hiveforum-reply-form[data-parent="${context.parentid}"]`);
+        form?.querySelector('textarea').focus();
+        return form;
+    }).catch(Notification.exception);
 };
 
 const handleEdit = (trigger) => {
@@ -66,33 +79,27 @@ const handleEdit = (trigger) => {
         return;
     }
 
-    const currentMessage = messageContainer.dataset.rawmessage || messageContainer.innerText;
-    const sesskey = M.cfg.sesskey;
-    const strsave = M.util.get_string('savechanges', 'core');
-    const strcancel = M.util.get_string('cancel', 'core');
-    const strreply = M.util.get_string('reply', 'hiveforum');
-
-    const formHtml = `
-        <form method="post" action="${M.cfg.wwwroot}/mod/hiveforum/post.php" class="hiveforum-edit-form mt-2">
-            <input type="hidden" name="edit" value="${postid}">
-            <input type="hidden" name="sesskey" value="${sesskey}">
-            <textarea name="message" class="form-control" rows="4" required>${currentMessage}</textarea>
-            <div class="mt-2 text-right">
-                <button type="submit" class="hiveforum-btn hiveforum-btn-primary">${strsave}</button>
-                <button type="button" class="btn btn-secondary hiveforum-edit-cancel">${strcancel}</button>
-            </div>
-        </form>
-    `;
+    const context = {
+        actionurl: `${M.cfg.wwwroot}/mod/hiveforum/post.php`,
+        postid: parseInt(postid, 10),
+        sesskey: M.cfg.sesskey,
+        message: messageContainer.dataset.rawmessage || messageContainer.innerText,
+    };
 
     messageContainer.style.display = 'none';
-    messageContainer.insertAdjacentHTML('afterend', formHtml);
-    const form = postBody.querySelector('.hiveforum-edit-form');
-    form.querySelector('textarea').focus();
-
-    form.querySelector('.hiveforum-edit-cancel').addEventListener('click', () => {
-        form.remove();
-        messageContainer.style.display = 'block';
-    });
+    renderAfter(messageContainer, 'mod_hiveforum/edit_form', context).then(() => {
+        const form = postBody.querySelector('.hiveforum-edit-form');
+        if (!form) {
+            messageContainer.style.display = 'block';
+            return null;
+        }
+        form.querySelector('textarea').focus();
+        form.querySelector('.hiveforum-edit-cancel').addEventListener('click', () => {
+            form.remove();
+            messageContainer.style.display = 'block';
+        });
+        return form;
+    }).catch(Notification.exception);
 };
 
 const handleDelete = (trigger) => {
