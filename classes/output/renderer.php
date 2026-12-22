@@ -37,8 +37,13 @@ class renderer extends \plugin_renderer_base {
      */
     public function render_forum_page(forum_page $page): string {
         $props = $page->get_props();
+        $context = $props;
+        $context['discussions'] = array_map(function (array $discussion): array {
+            $discussion['name'] = $this->plain_text($discussion['name']);
+            return $discussion;
+        }, $props['discussions']);
         return $this->mount($page->get_react_component_name(), $props, 'forum')
-            . \html_writer::tag('noscript', $this->render_from_template('mod_hiveforum/noscript_forum', $props));
+            . \html_writer::tag('noscript', $this->render_from_template('mod_hiveforum/noscript_forum', $context));
     }
 
     /**
@@ -51,12 +56,24 @@ class renderer extends \plugin_renderer_base {
         $props = $page->get_props();
         $context = $props;
         $context['sesskey'] = sesskey();
+        $context['forumname'] = $this->plain_text($props['forumname']);
+        $context['discussion']['name'] = $this->plain_text($props['discussion']['name']);
         $context['posts'] = array_map(function (array $post): array {
             $post['timecreatedstr'] = userdate($post['timecreated']);
             return $post;
         }, $props['posts']);
         return $this->mount($page->get_react_component_name(), $props, 'thread')
             . \html_writer::tag('noscript', $this->render_from_template('mod_hiveforum/noscript_thread', $context));
+    }
+
+    /**
+     * Turn a format_string() result back into plain text, so templates can escape it with {{ }}.
+     *
+     * @param string $formatted
+     * @return string
+     */
+    private function plain_text(string $formatted): string {
+        return html_entity_decode(strip_tags($formatted), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     /**

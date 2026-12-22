@@ -1,0 +1,40 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_hiveforum/reply_form
+    @author Grimwaldun <crymson.dev@gmail.com>
+
+    Inline reply form inserted below a post by mod_hiveforum/reactions.
+
+    Example context (json):
+    {
+        "actionurl": "#",
+        "discussionid": 1,
+        "parentid": 2,
+        "sesskey": "abc123"
+    }
+}}
+<form method="post" action="{{actionurl}}" class="hiveforum-reply-form mt-3" data-parent="{{parentid}}">
+    <input type="hidden" name="discussion" value="{{discussionid}}">
+    <input type="hidden" name="parent" value="{{parentid}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <textarea name="message" class="form-control" rows="3" aria-label="{{#str}}reply, mod_hiveforum{{/str}}"
+        placeholder="{{#str}}replyplaceholder, mod_hiveforum{{/str}}" required></textarea>
+    <div class="hiveforum-reply-actions mt-2 text-right">
+        <button type="submit" class="hiveforum-btn hiveforum-btn-primary">{{#str}}reply, mod_hiveforum{{/str}}</button>
+    </div>
+</form>

@@ -36,10 +36,11 @@
 }}
 <div class="hf-noscript">
     <p><a href="{{forumurl}}">&larr; {{forumname}}</a></p>
-    <h3>{{{discussion.name}}}</h3>
+    <h3>{{discussion.name}}</h3>
     {{#posts}}
         <article class="border rounded p-3 mb-3" id="p{{id}}">
             <p class="text-muted mb-2"><strong>{{author.fullname}}</strong> &middot; {{timecreatedstr}}</p>
+            {{! nosemgrep: moodle-mustache-unescaped -- Message cleaned by format_text() in exporter::post(). }}
             <div>{{{message}}}</div>
         </article>
     {{/posts}}
