@@ -70,7 +70,6 @@ const handleEdit = (trigger) => {
     const sesskey = M.cfg.sesskey;
     const strsave = M.util.get_string('savechanges', 'core');
     const strcancel = M.util.get_string('cancel', 'core');
-    const strreply = M.util.get_string('reply', 'hiveforum');
 
     const formHtml = `
         <form method="post" action="${M.cfg.wwwroot}/mod/hiveforum/post.php" class="hiveforum-edit-form mt-2">
