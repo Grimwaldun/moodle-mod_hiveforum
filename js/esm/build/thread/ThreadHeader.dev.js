@@ -5,6 +5,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * Discussion header: badges, title (renamable), tags, follow / pin / resolve.
  *
  * @module     mod_hiveforum/thread/ThreadHeader
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useState } from "react";
@@ -47,60 +48,60 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
       d.pinned && /* @__PURE__ */ jsxDEV("span", { className: "hf-badge hf-badge--pinned", children: [
         /* @__PURE__ */ jsxDEV(Icon, { name: "pin", size: 12 }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 82,
+          lineNumber: 83,
           columnNumber: 74
         }, this),
         t("pinned")
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 82,
+        lineNumber: 83,
         columnNumber: 30
       }, this),
       d.isquestion && !d.resolved && /* @__PURE__ */ jsxDEV("span", { className: "hf-badge hf-badge--question", children: [
         /* @__PURE__ */ jsxDEV(Icon, { name: "question", size: 12 }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 84,
+          lineNumber: 85,
           columnNumber: 67
         }, this),
         t("question")
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 84,
+        lineNumber: 85,
         columnNumber: 21
       }, this),
       d.isquestion && d.resolved && /* @__PURE__ */ jsxDEV("span", { className: "hf-badge hf-badge--resolved", children: [
         /* @__PURE__ */ jsxDEV(Icon, { name: "check", size: 12 }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 87,
+          lineNumber: 88,
           columnNumber: 67
         }, this),
         t("resolved")
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 87,
+        lineNumber: 88,
         columnNumber: 21
       }, this),
       d.groupname && /* @__PURE__ */ jsxDEV("span", { className: "hf-badge hf-badge--group", children: [
         /* @__PURE__ */ jsxDEV(Icon, { name: "users2", size: 12 }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 89,
+          lineNumber: 90,
           columnNumber: 76
         }, this),
         d.groupname
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 89,
+        lineNumber: 90,
         columnNumber: 33
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-      lineNumber: 81,
+      lineNumber: 82,
       columnNumber: 13
     }, this),
     renaming ? /* @__PURE__ */ jsxDEV("div", { className: "hf-rename", children: [
       /* @__PURE__ */ jsxDEV("label", { htmlFor: "hf-rename-input", className: "visually-hidden", children: t("discussiontitle") }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 94,
+        lineNumber: 95,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -124,20 +125,20 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
         false,
         {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 95,
+          lineNumber: 96,
           columnNumber: 21
         },
         this
       ),
       allowtags && /* @__PURE__ */ jsxDEV(TagInput, { tags, onChange: setTags }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 110,
+        lineNumber: 111,
         columnNumber: 35
       }, this),
       /* @__PURE__ */ jsxDEV("div", { className: "hf-rename__actions", children: [
         /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-link btn-sm", onClick: () => setRenaming(false), children: t("cancel") }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 112,
+          lineNumber: 113,
           columnNumber: 25
         }, this),
         /* @__PURE__ */ jsxDEV(
@@ -153,24 +154,24 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
           false,
           {
             fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-            lineNumber: 113,
+            lineNumber: 114,
             columnNumber: 25
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 111,
+        lineNumber: 112,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-      lineNumber: 93,
+      lineNumber: 94,
       columnNumber: 17
     }, this) : /* @__PURE__ */ jsxDEV("h2", { className: "hf-threadhead__title", children: [
       /* @__PURE__ */ jsxDEV("span", { dangerouslySetInnerHTML: { __html: d.name } }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 119,
+        lineNumber: 120,
         columnNumber: 21
       }, this),
       d.canrename && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "hf-iconbtn hf-iconbtn--sm", onClick: () => {
@@ -179,16 +180,16 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
         setRenaming(true);
       }, title: t("renamediscussion"), "aria-label": t("renamediscussion"), children: /* @__PURE__ */ jsxDEV(Icon, { name: "edit", size: 15 }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 126,
+        lineNumber: 127,
         columnNumber: 29
       }, this) }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 121,
+        lineNumber: 122,
         columnNumber: 25
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-      lineNumber: 118,
+      lineNumber: 119,
       columnNumber: 17
     }, this),
     !renaming && d.tags.length > 0 && /* @__PURE__ */ jsxDEV("div", { className: "hf-threadhead__tags", children: d.tags.map((tag) => /* @__PURE__ */ jsxDEV("a", { className: "hf-tag", href: `${forumurl}&tag=${encodeURIComponent(tag)}`, children: [
@@ -196,18 +197,18 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
       tag
     ] }, tag, true, {
       fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-      lineNumber: 135,
+      lineNumber: 136,
       columnNumber: 25
     }, this)) }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-      lineNumber: 133,
+      lineNumber: 134,
       columnNumber: 17
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "hf-threadhead__bar", children: [
       /* @__PURE__ */ jsxDEV("div", { className: "hf-threadhead__meta", children: [
         /* @__PURE__ */ jsxDEV(AvatarStack, { users: participants, max: 5 }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 142,
+          lineNumber: 143,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV("span", { children: [
@@ -215,44 +216,44 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
           " ",
           /* @__PURE__ */ jsxDEV(RelativeTime, { timestamp: d.timecreated }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-            lineNumber: 143,
+            lineNumber: 144,
             columnNumber: 63
           }, this)
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 143,
+          lineNumber: 144,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV("span", { className: "hf-threadhead__count", children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "chat", size: 14 }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-            lineNumber: 145,
+            lineNumber: 146,
             columnNumber: 25
           }, this),
           " ",
           t.plural(replycount, "onereply", "repliescount", "noreplies")
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 144,
+          lineNumber: 145,
           columnNumber: 21
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 141,
+        lineNumber: 142,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV("div", { className: "hf-threadhead__actions", children: [
         d.followforced && /* @__PURE__ */ jsxDEV("span", { className: "hf-chip", title: t("modeexplain_1"), children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "bellcheck", size: 15 }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-            lineNumber: 150,
+            lineNumber: 151,
             columnNumber: 78
           }, this),
           " ",
           t("followforced")
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-          lineNumber: 150,
+          lineNumber: 151,
           columnNumber: 25
         }, this),
         d.canfollow && /* @__PURE__ */ jsxDEV(
@@ -266,7 +267,7 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
             children: [
               /* @__PURE__ */ jsxDEV(Icon, { name: d.following ? "bellcheck" : "bell", size: 15 }, void 0, false, {
                 fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-                lineNumber: 156,
+                lineNumber: 157,
                 columnNumber: 29
               }, this),
               d.following ? t("following_btn") : t("follow")
@@ -276,7 +277,7 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
           true,
           {
             fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-            lineNumber: 153,
+            lineNumber: 154,
             columnNumber: 25
           },
           this
@@ -292,7 +293,7 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
             children: [
               /* @__PURE__ */ jsxDEV(Icon, { name: "pin", size: 15 }, void 0, false, {
                 fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-                lineNumber: 164,
+                lineNumber: 165,
                 columnNumber: 29
               }, this),
               " ",
@@ -303,7 +304,7 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
           true,
           {
             fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-            lineNumber: 161,
+            lineNumber: 162,
             columnNumber: 25
           },
           this
@@ -319,7 +320,7 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
             children: [
               /* @__PURE__ */ jsxDEV(Icon, { name: "checkcircle", size: 15 }, void 0, false, {
                 fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-                lineNumber: 171,
+                lineNumber: 172,
                 columnNumber: 29
               }, this),
               " ",
@@ -330,24 +331,24 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
           true,
           {
             fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-            lineNumber: 168,
+            lineNumber: 169,
             columnNumber: 25
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-        lineNumber: 148,
+        lineNumber: 149,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-      lineNumber: 140,
+      lineNumber: 141,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/mod/hiveforum/js/esm/src/thread/ThreadHeader.tsx",
-    lineNumber: 80,
+    lineNumber: 81,
     columnNumber: 9
   }, this);
 }

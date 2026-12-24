@@ -233,6 +233,40 @@ final class features_test extends \core_external\tests\externallib_testcase {
         $this->assertStringContainsString('Second', $messages[0]->fullmessagehtml);
     }
 
+    public function test_digest_language_and_checkpoint(): void {
+        global $CFG, $DB;
+        // Minimal French language pack: the plugin brings its own French strings.
+        make_writable_directory($CFG->dataroot . '/lang/fr');
+        file_put_contents(
+            $CFG->dataroot . '/lang/fr/langconfig.php',
+            "<?php\n\$string['thislanguage'] = 'Français';\n\$string['parentlanguage'] = '';\n"
+        );
+        get_string_manager()->reset_caches();
+        $DB->set_field('user', 'lang', 'fr', ['id' => $this->bob->id]);
+
+        $forum = $this->forum(['subscriptionmode' => subscriptions::AUTO]);
+        subscriptions::set_digest($forum, (int) $this->bob->id, true);
+        set_config('digestlastrun', time() - HOURSECS, 'mod_hiveforum');
+        $d = $this->start($forum, $this->alice, 'First');
+        api::add_post($forum, $d, (int) $d->firstpost, (int) $this->alice->id, 'Second', (int) FORMAT_MARKDOWN);
+
+        $this->waitForSecond();
+        $sink = $this->redirectMessages();
+        $before = time();
+        ob_start();
+        (new \mod_hiveforum\task\send_digests())->execute();
+        ob_end_clean();
+        $messages = $sink->get_messages();
+        $this->assertCount(1, $messages);
+        $expected = get_string_manager()->get_string('digestsubject', 'hiveforum', 2, 'fr');
+        $this->assertEquals($expected, $messages[0]->subject);
+        $this->assertNotEquals(get_string('digestsubject', 'hiveforum', 2), $messages[0]->subject);
+        // The cron language is back afterwards.
+        $this->assertEquals('en', current_language());
+        // The end of the window is saved once the digests are sent.
+        $this->assertGreaterThanOrEqual($before, (int) get_config('mod_hiveforum', 'digestlastrun'));
+    }
+
     public function test_completion_rules(): void {
         $forum = $this->forum([
             'completion' => COMPLETION_TRACKING_AUTOMATIC,

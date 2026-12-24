@@ -166,7 +166,12 @@ final class exporter {
             $id = (int) $d->id;
             $excerpt = '';
             if (isset($firstposts[$id])) {
-                $excerpt = self::excerpt($firstposts[$id]->message, (int) $firstposts[$id]->messageformat);
+                $excerpt = self::excerpt(
+                    $firstposts[$id]->message,
+                    (int) $firstposts[$id]->messageformat,
+                    220,
+                    $this->forum->context
+                );
             }
             $replycount = max(0, (int) $d->replycount);
             $result[] = [
@@ -196,20 +201,44 @@ final class exporter {
     /**
      * Plain-text excerpt of a message (markup removed, case preserved).
      *
+     * Code blocks are replaced by an ellipsis: flattened on one line, they are unreadable.
+     *
      * @param string $message
      * @param int $format
      * @param int $length
+     * @param \context|null $context context of the post (the forum), used by format_text()
      * @return string
      */
-    public static function excerpt(string $message, int $format, int $length = 220): string {
+    public static function excerpt(string $message, int $format, int $length = 220, ?\context $context = null): string {
         $message = mentions::to_text($message);
-        $html = format_text($message, $format, ['context' => \context_system::instance(), 'filter' => false, 'para' => false]);
+        $html = format_text($message, $format, [
+            'context' => $context ?? \context_system::instance(),
+            'filter' => false,
+            'para' => false,
+        ]);
+        $withoutcode = preg_replace('~<pre\b[^>]*>.*?</pre>~is', ' … ', $html);
+        $text = self::html_to_line($withoutcode);
+        if (trim(str_replace('…', '', $text)) === '') {
+            // Nothing but code: better show the beginning of the code than an ellipsis.
+            $text = self::html_to_line($html);
+        }
+        return shorten_text($text, $length);
+    }
+
+    /**
+     * Collapse HTML into a single line of plain text.
+     *
+     * @param string $html
+     * @return string
+     */
+    private static function html_to_line(string $html): string {
         // Keep a space where block elements end, so words do not stick together.
         $text = preg_replace('/<[^>]+>/', ' ', $html);
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = trim(preg_replace('/\s+/u', ' ', $text));
+        $text = preg_replace('/(…\s*)+/u', '… ', $text); // Consecutive code blocks: one ellipsis.
         $text = preg_replace('/\s+([,.)])/u', '$1', $text);
-        return shorten_text($text, $length);
+        return trim($text);
     }
 
     /**
@@ -257,7 +286,9 @@ final class exporter {
             'followforced' => $mode === subscriptions::FORCED,
             'groupname' => $groupname,
             'canreply' => $forum->can_reply_to($discussion),
-            'canrename' => $forum->can_edit_post((object) ['userid' => $discussion->userid]),
+            'canrename' => $forum->can_edit_post(
+                (object) ['userid' => $discussion->userid, 'timecreated' => $discussion->timecreated]
+            ),
         ];
     }
 
@@ -319,6 +350,8 @@ final class exporter {
             'reactions' => self::reaction_list($post->reactions ?? [], $post->myreactions ?? []),
             'canedit' => $canedit,
             'candelete' => $forum->can_delete_post($post),
+            // Moderators are not limited: 0. Otherwise the end of the author's editing window.
+            'editableuntil' => $forum->can_moderate() ? 0 : forum::get_editable_until($post),
             'canaccept' => $discussion->posttype === 'question' && !$isfirst && $forum->can_resolve($discussion),
             'editurl' => (new url('/mod/hiveforum/post.php', ['edit' => $post->id]))->out(false),
         ];

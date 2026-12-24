@@ -45,6 +45,25 @@ function Message({html}: {html: string}) {
     return <div ref={ref} className="hf-post__message" dangerouslySetInnerHTML={{__html: html}} />;
 }
 
+/**
+ * Whether the author's editing window is still open; re-renders when it closes.
+ *
+ * @param until end of the window (0: no limit)
+ */
+function useEditingWindow(until: number): boolean {
+    const [open, setOpen] = useState(() => !until || Date.now() < until * 1000);
+    useEffect(() => {
+        const left = until * 1000 - Date.now();
+        setOpen(!until || left > 0);
+        if (!until || left <= 0 || left > 2 ** 31 - 1) {
+            return undefined;
+        }
+        const timer = window.setTimeout(() => setOpen(false), left);
+        return () => window.clearTimeout(timer);
+    }, [until]);
+    return open;
+}
+
 interface PostItemProps {
     post: Post;
     node?: PostNode;
@@ -63,6 +82,9 @@ export default function PostItem({post, node, depth = 0, parentAuthor, variant =
     const isEditing = thread.editing === post.id;
     const inlineEditable = post.messageformat === FORMAT_MARKDOWN;
     const isOwn = currentuser?.id === post.author.id;
+    const windowOpen = useEditingWindow(post.editableuntil);
+    const canEdit = post.canedit && (windowOpen || isEditing);
+    const canDelete = post.candelete && windowOpen;
 
     const copyLink = () => {
         const url = new URL(window.location.href);
@@ -150,7 +172,7 @@ export default function PostItem({post, node, depth = 0, parentAuthor, variant =
                                 title={t('copylink')} aria-label={t('copylink')}>
                                 <Icon name="link" size={15} />
                             </button>
-                            {post.canedit && (inlineEditable ? (
+                            {canEdit && (inlineEditable ? (
                                 <button type="button" className="hf-iconbtn hf-iconbtn--sm"
                                     onClick={() => thread.setEditing(isEditing ? null : post.id)}
                                     title={t('edit')} aria-label={t('edit')}>
@@ -161,7 +183,7 @@ export default function PostItem({post, node, depth = 0, parentAuthor, variant =
                                     <Icon name="edit" size={15} />
                                 </a>
                             ))}
-                            {post.candelete && (
+                            {canDelete && (
                                 <button type="button" className="hf-iconbtn hf-iconbtn--sm hf-iconbtn--danger"
                                     onClick={() => thread.remove(post)} title={t('delete')} aria-label={t('delete')}>
                                     <Icon name="trash" size={15} />

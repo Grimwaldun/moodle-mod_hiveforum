@@ -5,6 +5,7 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * A post and, recursively, its replies.
  *
  * @module     mod_hiveforum/thread/PostItem
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useEffect, useRef, useState } from "react";
@@ -23,11 +24,25 @@ function Message({ html }) {
   useEffect(() => filterContentUpdated(ref.current), [html]);
   return /* @__PURE__ */ jsxDEV("div", { ref, className: "hf-post__message", dangerouslySetInnerHTML: { __html: html } }, void 0, false, {
     fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-    lineNumber: 44,
+    lineNumber: 45,
     columnNumber: 12
   }, this);
 }
 __name(Message, "Message");
+function useEditingWindow(until) {
+  const [open, setOpen] = useState(() => !until || Date.now() < until * 1e3);
+  useEffect(() => {
+    const left = until * 1e3 - Date.now();
+    setOpen(!until || left > 0);
+    if (!until || left <= 0 || left > 2 ** 31 - 1) {
+      return void 0;
+    }
+    const timer = window.setTimeout(() => setOpen(false), left);
+    return () => window.clearTimeout(timer);
+  }, [until]);
+  return open;
+}
+__name(useEditingWindow, "useEditingWindow");
 function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
   const t = useStrings();
   const thread = useThread();
@@ -37,6 +52,9 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
   const isEditing = thread.editing === post.id;
   const inlineEditable = post.messageformat === FORMAT_MARKDOWN;
   const isOwn = currentuser?.id === post.author.id;
+  const windowOpen = useEditingWindow(post.editableuntil);
+  const canEdit = post.canedit && (windowOpen || isEditing);
+  const canDelete = post.candelete && windowOpen;
   const copyLink = /* @__PURE__ */ __name(() => {
     const url = new URL(window.location.href);
     url.hash = `p${post.id}`;
@@ -55,84 +73,84 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
       /* @__PURE__ */ jsxDEV("header", { className: "hf-post__head", children: [
         /* @__PURE__ */ jsxDEV(UserAvatar, { user: post.author, size: variant === "opening" ? "lg" : "md", decorative: true }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-          lineNumber: 87,
+          lineNumber: 110,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV("div", { className: "hf-post__who", children: [
           /* @__PURE__ */ jsxDEV("span", { className: "hf-post__line", children: [
             /* @__PURE__ */ jsxDEV("a", { className: "hf-post__author", id: `hf-p-${post.id}-author`, href: post.author.profileurl, children: post.author.fullname }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 90,
+              lineNumber: 113,
               columnNumber: 29
             }, this),
             post.author.isstaff && /* @__PURE__ */ jsxDEV("span", { className: "hf-badge hf-badge--staff", children: t("staff") }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 93,
+              lineNumber: 116,
               columnNumber: 53
             }, this),
             /* @__PURE__ */ jsxDEV(StreakChip, { weeks: post.author.streak }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 94,
+              lineNumber: 117,
               columnNumber: 29
             }, this),
             post.isaccepted && /* @__PURE__ */ jsxDEV("span", { className: "hf-badge hf-badge--resolved", children: [
               /* @__PURE__ */ jsxDEV(Icon, { name: "check", size: 12 }, void 0, false, {
                 fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                lineNumber: 96,
+                lineNumber: 119,
                 columnNumber: 79
               }, this),
               t("acceptedanswer")
             ] }, void 0, true, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 96,
+              lineNumber: 119,
               columnNumber: 33
             }, this)
           ] }, void 0, true, {
             fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-            lineNumber: 89,
+            lineNumber: 112,
             columnNumber: 25
           }, this),
           /* @__PURE__ */ jsxDEV("span", { className: "hf-post__time", children: [
             depth > MAX_DEPTH && parentAuthor && /* @__PURE__ */ jsxDEV("span", { className: "hf-post__inreply", children: [
               /* @__PURE__ */ jsxDEV(Icon, { name: "reply", size: 12 }, void 0, false, {
                 fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                lineNumber: 101,
+                lineNumber: 124,
                 columnNumber: 68
               }, this),
               " ",
               parentAuthor
             ] }, void 0, true, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 101,
+              lineNumber: 124,
               columnNumber: 33
             }, this),
             /* @__PURE__ */ jsxDEV("a", { href: `#p${post.id}`, className: "hf-post__permalink", children: /* @__PURE__ */ jsxDEV(RelativeTime, { timestamp: post.timecreated }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 103,
+              lineNumber: 126,
               columnNumber: 85
             }, this) }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 103,
+              lineNumber: 126,
               columnNumber: 29
             }, this),
             post.edited && /* @__PURE__ */ jsxDEV("span", { className: "hf-post__edited", children: t("edited") }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 104,
+              lineNumber: 127,
               columnNumber: 45
             }, this)
           ] }, void 0, true, {
             fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-            lineNumber: 99,
+            lineNumber: 122,
             columnNumber: 25
           }, this)
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-          lineNumber: 88,
+          lineNumber: 111,
           columnNumber: 21
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-        lineNumber: 86,
+        lineNumber: 109,
         columnNumber: 17
       }, this),
       isEditing ? /* @__PURE__ */ jsxDEV("div", { className: "hf-post__edit", children: /* @__PURE__ */ jsxDEV(
@@ -150,17 +168,17 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
         false,
         {
           fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-          lineNumber: 111,
+          lineNumber: 134,
           columnNumber: 25
         },
         this
       ) }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-        lineNumber: 110,
+        lineNumber: 133,
         columnNumber: 21
       }, this) : /* @__PURE__ */ jsxDEV(Message, { html: post.message }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-        lineNumber: 122,
+        lineNumber: 145,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV("footer", { className: "hf-post__foot", children: [
@@ -176,7 +194,7 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
           false,
           {
             fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-            lineNumber: 127,
+            lineNumber: 150,
             columnNumber: 25
           },
           this
@@ -192,7 +210,7 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
               children: [
                 /* @__PURE__ */ jsxDEV(Icon, { name: "reply", size: 15 }, void 0, false, {
                   fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                  lineNumber: 138,
+                  lineNumber: 161,
                   columnNumber: 33
                 }, this),
                 " ",
@@ -203,7 +221,7 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
             true,
             {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 136,
+              lineNumber: 159,
               columnNumber: 29
             },
             this
@@ -218,7 +236,7 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
               children: [
                 /* @__PURE__ */ jsxDEV(Icon, { name: "checkcircle", size: 15 }, void 0, false, {
                   fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                  lineNumber: 144,
+                  lineNumber: 167,
                   columnNumber: 33
                 }, this),
                 " ",
@@ -229,7 +247,7 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
             true,
             {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 142,
+              lineNumber: 165,
               columnNumber: 29
             },
             this
@@ -245,7 +263,7 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
                 "aria-label": t("copylink"),
                 children: /* @__PURE__ */ jsxDEV(Icon, { name: "link", size: 15 }, void 0, false, {
                   fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                  lineNumber: 150,
+                  lineNumber: 173,
                   columnNumber: 33
                 }, this)
               },
@@ -253,12 +271,12 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
               false,
               {
                 fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                lineNumber: 148,
+                lineNumber: 171,
                 columnNumber: 29
               },
               this
             ),
-            post.canedit && (inlineEditable ? /* @__PURE__ */ jsxDEV(
+            canEdit && (inlineEditable ? /* @__PURE__ */ jsxDEV(
               "button",
               {
                 type: "button",
@@ -268,7 +286,7 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
                 "aria-label": t("edit"),
                 children: /* @__PURE__ */ jsxDEV(Icon, { name: "edit", size: 15 }, void 0, false, {
                   fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                  lineNumber: 156,
+                  lineNumber: 179,
                   columnNumber: 37
                 }, this)
               },
@@ -276,20 +294,20 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
               false,
               {
                 fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                lineNumber: 153,
+                lineNumber: 176,
                 columnNumber: 33
               },
               this
             ) : /* @__PURE__ */ jsxDEV("a", { className: "hf-iconbtn hf-iconbtn--sm", href: post.editurl, title: t("edit"), "aria-label": t("edit"), children: /* @__PURE__ */ jsxDEV(Icon, { name: "edit", size: 15 }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 160,
+              lineNumber: 183,
               columnNumber: 37
             }, this) }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-              lineNumber: 159,
+              lineNumber: 182,
               columnNumber: 33
             }, this)),
-            post.candelete && /* @__PURE__ */ jsxDEV(
+            canDelete && /* @__PURE__ */ jsxDEV(
               "button",
               {
                 type: "button",
@@ -299,7 +317,7 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
                 "aria-label": t("delete"),
                 children: /* @__PURE__ */ jsxDEV(Icon, { name: "trash", size: 15 }, void 0, false, {
                   fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                  lineNumber: 166,
+                  lineNumber: 189,
                   columnNumber: 37
                 }, this)
               },
@@ -307,24 +325,24 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
               false,
               {
                 fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-                lineNumber: 164,
+                lineNumber: 187,
                 columnNumber: 33
               },
               this
             )
           ] }, void 0, true, {
             fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-            lineNumber: 147,
+            lineNumber: 170,
             columnNumber: 25
           }, this)
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-          lineNumber: 134,
+          lineNumber: 157,
           columnNumber: 21
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-        lineNumber: 125,
+        lineNumber: 148,
         columnNumber: 17
       }, this),
       isReplying && /* @__PURE__ */ jsxDEV("div", { className: "hf-post__reply", children: /* @__PURE__ */ jsxDEV(
@@ -344,31 +362,31 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
         false,
         {
           fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-          lineNumber: 175,
+          lineNumber: 198,
           columnNumber: 25
         },
         this
       ) }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-        lineNumber: 174,
+        lineNumber: 197,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-      lineNumber: 85,
+      lineNumber: 108,
       columnNumber: 13
     }, this),
     node && node.children.length > 0 && /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV("button", { type: "button", className: "hf-collapse", onClick: () => setCollapsed(!collapsed), "aria-expanded": !collapsed, children: [
         /* @__PURE__ */ jsxDEV(Icon, { name: collapsed ? "chevronright" : "chevrondown", size: 14 }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-          lineNumber: 193,
+          lineNumber: 216,
           columnNumber: 25
         }, this),
         collapsed ? t.plural(node.descendants, "showonereply", "showreplies") : t.plural(node.descendants, "hideonereply", "hidereplies")
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-        lineNumber: 192,
+        lineNumber: 215,
         columnNumber: 21
       }, this),
       !collapsed && /* @__PURE__ */ jsxDEV("ol", { className: "hf-thread__children", children: node.children.map((child) => /* @__PURE__ */ jsxDEV(
@@ -383,23 +401,23 @@ function PostItem({ post, node, depth = 0, parentAuthor, variant = "reply" }) {
         false,
         {
           fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-          lineNumber: 201,
+          lineNumber: 224,
           columnNumber: 33
         },
         this
       )) }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-        lineNumber: 199,
+        lineNumber: 222,
         columnNumber: 25
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-      lineNumber: 191,
+      lineNumber: 214,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {
     fileName: "public/mod/hiveforum/js/esm/src/thread/PostItem.tsx",
-    lineNumber: 84,
+    lineNumber: 107,
     columnNumber: 9
   }, this);
 }

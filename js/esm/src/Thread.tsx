@@ -30,6 +30,7 @@ import ConfirmDialog from '@moodle/lms/mod_hiveforum/common/ConfirmDialog';
 import Icon from '@moodle/lms/mod_hiveforum/common/Icon';
 import {StringsProvider, useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
 import {exception, toast} from '@moodle/lms/mod_hiveforum/common/notify';
+import {htmlExcerpt} from '@moodle/lms/mod_hiveforum/common/text';
 import {addPost, deletePost, getDiscussion, toggleAccepted, updatePost} from '@moodle/lms/mod_hiveforum/common/repository';
 import type {Discussion, Post, ThreadProps, User} from '@moodle/lms/mod_hiveforum/common/types';
 import {ThreadContext, type ThreadActions} from '@moodle/lms/mod_hiveforum/thread/context';
@@ -66,6 +67,7 @@ function ThreadView(props: ThreadProps) {
 
     const {root, replies} = useMemo(() => buildTree(posts), [posts]);
     const accepted = discussion.isquestion ? posts.find((p) => p.isaccepted) : undefined;
+    const acceptedExcerpt = useMemo(() => (accepted ? htmlExcerpt(accepted.message, 180) : ''), [accepted?.message]);
     const participants = useMemo(() => {
         const seen = new Map<number, User>();
         [...posts].reverse().forEach((p) => seen.has(p.author.id) || seen.set(p.author.id, p.author));
@@ -243,7 +245,7 @@ function ThreadView(props: ThreadProps) {
                         <span className="hf-answer__body">
                             <strong>{t('acceptedanswerby', accepted.author.fullname)}</strong>
                             <span className="hf-answer__excerpt">
-                                {new DOMParser().parseFromString(accepted.message, 'text/html').body.textContent?.slice(0, 180)}
+                                {acceptedExcerpt}
                             </span>
                         </span>
                         <Icon name="arrowdown" size={16} />

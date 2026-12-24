@@ -46,4 +46,13 @@ if ($ADMIN->fulltree) {
             3 => new lang_string('subscriptiondisabled', 'hiveforum'),
         ]
     ));
+
+    // How long authors can edit or delete their own posts. Moderators are not limited.
+    $settings->add(new admin_setting_configduration(
+        'mod_hiveforum/maxeditingtime',
+        new lang_string('maxeditingtime', 'hiveforum'),
+        new lang_string('maxeditingtime_desc', 'hiveforum'),
+        30 * MINSECS,
+        MINSECS
+    ));
 }
