@@ -46,7 +46,7 @@ The compiled `js/esm/build/` files are shipped with the plugin: nothing to build
 | **Completion** | rules: discussions started, replies, posts, accepted answers |
 | **Engagement report** | by period and by group: indicators, posts per week, sortable and exportable (CSV, Excel…) per-participant table |
 | **Gamification** | 🔥 streak of consecutive weeks with a contribution (in the header and next to the name), "Teacher" badge |
-| **Moderation** | pin, edit or delete any post, rename and re-tag a discussion |
+| **Moderation** | pin, edit or delete any post, rename and re-tag a discussion; authors can change their own posts only during the editing time (`mod_hiveforum/maxeditingtime`, 30 min by default), and no longer once accepted as the answer |
 | **Accessibility** | keyboard navigation, `aria-pressed` / `aria-live`, visible focus, `prefers-reduced-motion`, server-side `<noscript>` rendering |
 | **Theming** | theme colors (`--bs-*`), Moodle dark mode (`data-bs-theme="dark"`), responsive |
 

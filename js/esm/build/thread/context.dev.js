@@ -4,6 +4,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * Shared state and actions of the thread view.
  *
  * @module     mod_hiveforum/thread/context
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { createContext, useContext } from "react";

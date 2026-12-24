@@ -25,7 +25,9 @@
 import {useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode} from 'react';
 import Icon, {type IconName} from '@moodle/lms/mod_hiveforum/common/Icon';
 import {useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
-import {useMentions, type MentionSource} from '@moodle/lms/mod_hiveforum/common/Mentions';
+import {
+    displayToTokens, tokensToDisplay, useMentions, type MentionMap, type MentionSource,
+} from '@moodle/lms/mod_hiveforum/common/Mentions';
 import UserAvatar from '@moodle/lms/mod_hiveforum/common/UserAvatar';
 import type {User} from '@moodle/lms/mod_hiveforum/common/types';
 
@@ -86,10 +88,16 @@ export default function Composer({
     const t = useStrings();
     const id = useId();
     const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const [value, setValue] = useState(() => initialValue || (draftKey ? drafts.get(draftKey) : ''));
+    // The textarea shows mentions as "@Name"; tokens are restored when sending or saving the draft.
+    const [initial] = useState(() => tokensToDisplay(initialValue || (draftKey ? drafts.get(draftKey) : '')));
+    const [value, setValue] = useState(initial.text);
+    const knownRef = useRef<MentionMap>(initial.known);
     const [busy, setBusy] = useState(false);
     const [focused, setFocused] = useState(autoFocus);
-    const mention = useMentions({source: mentions, textareaRef, value, setValue});
+    const onMention = useCallback((name: string, userid: number) => {
+        knownRef.current.set(name, userid);
+    }, []);
+    const mention = useMentions({source: mentions, textareaRef, value, setValue, onMention});
 
     const formats: Format[] = [
         {icon: 'bold', label: t('format_bold'), before: '**', after: '**', placeholder: t('format_bold')},
@@ -120,7 +128,7 @@ export default function Composer({
 
     useEffect(() => {
         if (draftKey) {
-            drafts.set(draftKey, value);
+            drafts.set(draftKey, displayToTokens(value, knownRef.current));
         }
     }, [draftKey, value]);
 
@@ -160,8 +168,9 @@ export default function Composer({
         }
         setBusy(true);
         try {
-            await onSubmit(value);
+            await onSubmit(displayToTokens(value, knownRef.current));
             setValue('');
+            knownRef.current = new Map();
             if (draftKey) {
                 drafts.set(draftKey, '');
             }

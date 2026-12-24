@@ -100,6 +100,8 @@ export interface Post {
     reactions: Reaction[];
     canedit: boolean;
     candelete: boolean;
+    /** The author's editing window closes at this time (0: no limit). */
+    editableuntil: number;
     canaccept: boolean;
     editurl: string;
 }

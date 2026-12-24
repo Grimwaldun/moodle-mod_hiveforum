@@ -8,6 +8,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * so the UI renders instantly in the right language, without a string round-trip.
  *
  * @module     mod_hiveforum/common/i18n
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { createContext, useCallback, useContext } from "react";
@@ -15,7 +16,7 @@ const StringsContext = createContext({});
 function StringsProvider({ strings, children }) {
   return /* @__PURE__ */ jsxDEV(StringsContext.Provider, { value: strings, children }, void 0, false, {
     fileName: "public/mod/hiveforum/js/esm/src/common/i18n.tsx",
-    lineNumber: 32,
+    lineNumber: 33,
     columnNumber: 12
   }, this);
 }

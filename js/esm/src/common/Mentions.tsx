@@ -17,8 +17,9 @@
  * @mention autocomplete for the composer.
  *
  * Typing "@" followed by a few letters lists the people who can see the discussion
- * (the server applies capabilities, enrolment and groups). Choosing one inserts the token
- * "@[Name](user:id)", which the server turns into a profile link and a notification.
+ * (the server applies capabilities, enrolment and groups). Choosing one inserts "@Name" in the
+ * editor; the composer remembers who it was and sends the token "@[Name](user:id)", which the
+ * server turns into a profile link and a notification. Editing the name turns it back into plain text.
  *
  * @module     mod_hiveforum/common/Mentions
  * @author     Grimwaldun <crymson.dev@gmail.com>
@@ -40,18 +41,51 @@ export interface MentionSource {
 const TRIGGER = /(^|\s)@([\p{L}\p{N}_.'-]{0,30})$/u;
 const DEBOUNCE_MS = 150;
 
-/** Token stored in the message for a mention. */
-export const mentionToken = (user: User): string =>
-    `@[${user.fullname.replace(/[[\]()\r\n]/g, '')}](user:${user.id}) `;
+/** Token stored in the message for a mention (same pattern as mentions::PATTERN on the server). */
+const TOKEN = /@\[([^\]\r\n]{1,100})\]\(user:(\d{1,10})\)/gu;
+
+/** Name as stored in a token: brackets, parentheses and line breaks removed. */
+const tokenName = (fullname: string): string => fullname.replace(/[[\]()\r\n]/g, '').trim();
+
+/** People mentioned in the text being edited: display name => user id. */
+export type MentionMap = Map<string, number>;
+
+/** "@[Name](user:id)" tokens => "@Name", and the people they refer to. */
+export function tokensToDisplay(text: string): {text: string; known: MentionMap} {
+    const known: MentionMap = new Map();
+    const display = text.replace(TOKEN, (_all, name: string, id: string) => {
+        const clean = name.trim();
+        known.set(clean, Number(id));
+        return `@${clean}`;
+    });
+    return {text: display, known};
+}
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** "@Name" => "@[Name](user:id)" for every person chosen in the list (longest names first). */
+export function displayToTokens(text: string, known: MentionMap): string {
+    const names = [...known.keys()].filter(Boolean).sort((a, b) => b.length - a.length);
+    if (!names.length) {
+        return text;
+    }
+    const pattern = new RegExp(
+        `(^|[^\\p{L}\\p{N}_@\\]])@(${names.map(escapeRegExp).join('|')})(?![\\p{L}\\p{N}_])(?!\\]\\(user:)`,
+        'gu'
+    );
+    return text.replace(pattern, (_all, before: string, name: string) => `${before}@[${name}](user:${known.get(name)})`);
+}
 
 interface Options {
     source?: MentionSource;
     textareaRef: RefObject<HTMLTextAreaElement | null>;
     value: string;
     setValue: (value: string) => void;
+    /** Called when someone is chosen in the list. */
+    onMention: (name: string, userid: number) => void;
 }
 
-export function useMentions({source, textareaRef, value, setValue}: Options) {
+export function useMentions({source, textareaRef, value, setValue, onMention}: Options) {
     const listId = useId();
     const [query, setQuery] = useState<string | null>(null);
     const [start, setStart] = useState(0);
@@ -105,15 +139,17 @@ export function useMentions({source, textareaRef, value, setValue}: Options) {
     const choose = useCallback((user: User) => {
         const el = textareaRef.current;
         const caret = el ? el.selectionStart : value.length;
-        const token = mentionToken(user);
+        const name = tokenName(user.fullname);
+        const token = `@${name} `;
         const next = value.slice(0, start) + token + value.slice(caret);
+        onMention(name, user.id);
         setValue(next);
         close();
         window.requestAnimationFrame(() => {
             el?.focus();
             el?.setSelectionRange(start + token.length, start + token.length);
         });
-    }, [textareaRef, value, start, setValue, close]);
+    }, [textareaRef, value, start, setValue, onMention, close]);
 
     /** Insert "@" at the caret to start a mention (toolbar button). */
     const startMention = useCallback(() => {

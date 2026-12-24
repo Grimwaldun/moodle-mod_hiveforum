@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_hiveforum';
-$plugin->version   = 2026122201;
+$plugin->version   = 2026122400;
 $plugin->requires  = 2026100500; // Moodle 5.3 (React/ESM front-end).
 $plugin->supported = [503, 503];
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.3.3';
+$plugin->release   = '0.3.4';
