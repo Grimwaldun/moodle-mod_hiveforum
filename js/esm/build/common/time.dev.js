@@ -5,6 +5,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * Relative times ("il y a 5 min") that refresh themselves, in the user's language and timezone.
  *
  * @module     mod_hiveforum/common/time
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useEffect, useState } from "react";
@@ -71,7 +72,7 @@ function RelativeTime({ timestamp, className }) {
     false,
     {
       fileName: "public/mod/hiveforum/js/esm/src/common/time.tsx",
-      lineNumber: 97,
+      lineNumber: 98,
       columnNumber: 9
     },
     this

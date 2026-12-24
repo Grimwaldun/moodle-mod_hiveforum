@@ -81,7 +81,7 @@ $editoroptions = [
 
 if ($post) {
     $forum->require_can_see_discussion($discussion);
-    $forum->require($forum->can_edit_post($post), 'edit');
+    $forum->require_can_change_post($post, 'edit');
     $isfirst = (int) $post->id === (int) $discussion->firstpost;
     $returnurl = new moodle_url('/mod/hiveforum/discuss.php', ['d' => $discussion->id], 'p' . $post->id);
     $PAGE->set_url('/mod/hiveforum/post.php', ['edit' => $post->id]);

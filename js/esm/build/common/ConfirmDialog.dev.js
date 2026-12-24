@@ -6,6 +6,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * (focus trap, Escape and backdrop handled by the browser).
  *
  * @module     mod_hiveforum/common/ConfirmDialog
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useEffect, useId, useRef } from "react";
@@ -42,18 +43,18 @@ function ConfirmDialog({ open, title, message, confirmLabel, danger = false, onC
       children: /* @__PURE__ */ jsxDEV("div", { className: "hf-dialog__body", children: [
         /* @__PURE__ */ jsxDEV("h2", { id: titleId, className: "hf-dialog__title", children: title }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/common/ConfirmDialog.tsx",
-          lineNumber: 70,
+          lineNumber: 71,
           columnNumber: 17
         }, this),
         /* @__PURE__ */ jsxDEV("p", { id: messageId, className: "hf-dialog__message", children: message }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/common/ConfirmDialog.tsx",
-          lineNumber: 71,
+          lineNumber: 72,
           columnNumber: 17
         }, this),
         /* @__PURE__ */ jsxDEV("div", { className: "hf-dialog__actions", children: [
           /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-secondary", onClick: onClose, children: t("cancel") }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/common/ConfirmDialog.tsx",
-            lineNumber: 73,
+            lineNumber: 74,
             columnNumber: 21
           }, this),
           /* @__PURE__ */ jsxDEV(
@@ -72,19 +73,19 @@ function ConfirmDialog({ open, title, message, confirmLabel, danger = false, onC
             false,
             {
               fileName: "public/mod/hiveforum/js/esm/src/common/ConfirmDialog.tsx",
-              lineNumber: 74,
+              lineNumber: 75,
               columnNumber: 21
             },
             this
           )
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/common/ConfirmDialog.tsx",
-          lineNumber: 72,
+          lineNumber: 73,
           columnNumber: 17
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/common/ConfirmDialog.tsx",
-        lineNumber: 69,
+        lineNumber: 70,
         columnNumber: 13
       }, this)
     },
@@ -92,7 +93,7 @@ function ConfirmDialog({ open, title, message, confirmLabel, danger = false, onC
     false,
     {
       fileName: "public/mod/hiveforum/js/esm/src/common/ConfirmDialog.tsx",
-      lineNumber: 56,
+      lineNumber: 57,
       columnNumber: 9
     },
     this

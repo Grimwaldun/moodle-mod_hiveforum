@@ -410,9 +410,47 @@ final class forum {
     }
 
     /**
+     * Editing time allowed to authors, in seconds (0: no limit).
+     *
+     * @return int
+     */
+    public static function get_max_editing_time(): int {
+        $value = get_config('mod_hiveforum', 'maxeditingtime');
+        return $value === false ? 1800 : max(0, (int) $value);
+    }
+
+    /**
+     * Until when the author may still edit or delete a post (0: no limit).
+     *
+     * @param stdClass $post needs timecreated
+     * @return int
+     */
+    public static function get_editable_until(stdClass $post): int {
+        $max = self::get_max_editing_time();
+        return $max > 0 ? (int) $post->timecreated + $max : 0;
+    }
+
+    /**
+     * Is the author's own window for changing this post closed?
+     *
+     * The window closes after the maximum editing time, and as soon as the post is accepted as the
+     * answer of a question (it must not change once others rely on it). Moderators are not limited.
+     *
+     * @param stdClass $post needs timecreated and isaccepted
+     * @return bool
+     */
+    public function is_post_locked_for_author(stdClass $post): bool {
+        if (!empty($post->isaccepted)) {
+            return true;
+        }
+        $until = self::get_editable_until($post);
+        return $until > 0 && \core\di::get(\core\clock::class)->time() > $until;
+    }
+
+    /**
      * Can the current user edit this post?
      *
-     * @param stdClass $post
+     * @param stdClass $post needs userid, timecreated and isaccepted
      * @return bool
      */
     public function can_edit_post(stdClass $post): bool {
@@ -421,13 +459,14 @@ final class forum {
             return true;
         }
         return (int) $post->userid === (int) $USER->id
-            && has_capability('mod/hiveforum:editownpost', $this->context);
+            && has_capability('mod/hiveforum:editownpost', $this->context)
+            && !$this->is_post_locked_for_author($post);
     }
 
     /**
      * Can the current user delete this post?
      *
-     * @param stdClass $post
+     * @param stdClass $post needs userid, timecreated and isaccepted
      * @return bool
      */
     public function can_delete_post(stdClass $post): bool {
@@ -436,7 +475,29 @@ final class forum {
             return true;
         }
         return (int) $post->userid === (int) $USER->id
-            && has_capability('mod/hiveforum:deleteownpost', $this->context);
+            && has_capability('mod/hiveforum:deleteownpost', $this->context)
+            && !$this->is_post_locked_for_author($post);
+    }
+
+    /**
+     * Throw a clear error when the current user cannot edit (or delete) a post.
+     *
+     * @param stdClass $post
+     * @param string $action 'edit' or 'delete'
+     */
+    public function require_can_change_post(stdClass $post, string $action): void {
+        global $USER;
+        $allowed = $action === 'delete' ? $this->can_delete_post($post) : $this->can_edit_post($post);
+        if ($allowed) {
+            return;
+        }
+        if ((int) $post->userid === (int) $USER->id && $this->is_post_locked_for_author($post)) {
+            if (!empty($post->isaccepted)) {
+                throw new \moodle_exception('postlockedaccepted', 'hiveforum');
+            }
+            throw new \moodle_exception('editingtimeexpired', 'hiveforum', '', format_time(self::get_max_editing_time()));
+        }
+        $this->require(false, $action);
     }
 
     /**

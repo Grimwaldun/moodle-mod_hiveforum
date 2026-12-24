@@ -59,7 +59,7 @@ class update_post extends external_api {
         [$forum, $discussion, $post] = forum::from_post_id($params['postid']);
         self::validate_context($forum->context);
         $forum->require_can_see_discussion($discussion);
-        $forum->require($forum->can_edit_post($post), 'edit');
+        $forum->require_can_change_post($post, 'edit');
 
         if ((int) $post->messageformat !== (int) FORMAT_MARKDOWN) {
             throw new \moodle_exception('editinfulleditor', 'hiveforum');

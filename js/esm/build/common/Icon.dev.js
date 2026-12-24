@@ -5,6 +5,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * Inline stroke icons (24px grid, currentColor), decorative by default.
  *
  * @module     mod_hiveforum/common/Icon
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 const PATHS = {
@@ -66,7 +67,7 @@ function Icon({ name, size = 18, className = "", label }) {
       focusable: "false",
       children: /* @__PURE__ */ jsxDEV("path", { d: PATHS[name] }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/common/Icon.tsx",
-        lineNumber: 91,
+        lineNumber: 92,
         columnNumber: 13
       }, this)
     },
@@ -74,7 +75,7 @@ function Icon({ name, size = 18, className = "", label }) {
     false,
     {
       fileName: "public/mod/hiveforum/js/esm/src/common/Icon.tsx",
-      lineNumber: 76,
+      lineNumber: 77,
       columnNumber: 9
     },
     this

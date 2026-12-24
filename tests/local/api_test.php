@@ -245,7 +245,7 @@ final class api_test extends \advanced_testcase {
 
     public function test_permissions(): void {
         $d = $this->start($this->alice);
-        $post = (object) ['userid' => $this->alice->id];
+        $post = (object) ['userid' => $this->alice->id, 'timecreated' => time()];
 
         $this->setUser($this->bob);
         $this->assertFalse($this->forum->can_edit_post($post));
@@ -287,5 +287,105 @@ final class api_test extends \advanced_testcase {
         $this->assertNull($exported[0]['lastauthor']);
         $this->assertEquals(['x'], $exported[0]['tags']);
         $this->assertStringNotContainsString('<b>', $exported[0]['name']);
+    }
+
+    public function test_excerpt_skips_code_blocks(): void {
+        $fence = str_repeat(chr(96), 3); // Markdown code fence.
+        $message = "Let them wrap:\n\n{$fence}css\n.cards {\n  display: flex;\n}\n{$fence}\n\nYou get a fluid grid.";
+        $excerpt = exporter::excerpt($message, FORMAT_MARKDOWN, 220, $this->forum->context);
+        $this->assertEquals('Let them wrap: … You get a fluid grid.', $excerpt);
+        $this->assertStringNotContainsString('display', $excerpt);
+
+        // A message made only of code still shows its beginning.
+        $onlycode = exporter::excerpt("{$fence}\ndisplay: flex;\n{$fence}", FORMAT_MARKDOWN);
+        $this->assertStringContainsString('display: flex', $onlycode);
+
+        // Mentions become plain names.
+        $this->assertEquals('Hi @Alice Smith!', exporter::excerpt('Hi @[Alice Smith](user:3)!', FORMAT_MARKDOWN));
+    }
+
+    public function test_editing_window(): void {
+        global $DB;
+        $d = $this->start($this->alice, 'Question', true);
+        $this->setUser($this->bob);
+        $reply = api::add_post($this->forum, $d, 0, (int) $this->bob->id, 'Answer', FORMAT_MARKDOWN);
+
+        // Default: 30 minutes.
+        $this->assertEquals(1800, forum::get_max_editing_time());
+        $reply = $DB->get_record('hiveforum_posts', ['id' => $reply->id]);
+        $this->assertTrue($this->forum->can_edit_post($reply));
+        $this->assertTrue($this->forum->can_delete_post($reply));
+
+        // Window closed for the author, not for moderators.
+        $DB->set_field('hiveforum_posts', 'timecreated', time() - 1801, ['id' => $reply->id]);
+        $reply = $DB->get_record('hiveforum_posts', ['id' => $reply->id]);
+        $this->assertFalse($this->forum->can_edit_post($reply));
+        $this->assertFalse($this->forum->can_delete_post($reply));
+        try {
+            $this->forum->require_can_change_post($reply, 'edit');
+            $this->fail('Exception expected');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('editingtimeexpired', $e->errorcode);
+        }
+        $this->setUser($this->teacher);
+        $this->assertTrue($this->forum->can_edit_post($reply));
+
+        // No limit.
+        set_config('maxeditingtime', 0, 'mod_hiveforum');
+        $this->setUser($this->bob);
+        $this->assertTrue($this->forum->can_edit_post($reply));
+        $this->assertEquals(0, forum::get_editable_until($reply));
+
+        // An accepted answer is locked for its author, whatever the time.
+        $DB->set_field('hiveforum_posts', 'isaccepted', 1, ['id' => $reply->id]);
+        $reply = $DB->get_record('hiveforum_posts', ['id' => $reply->id]);
+        $this->assertFalse($this->forum->can_edit_post($reply));
+        try {
+            $this->forum->require_can_change_post($reply, 'delete');
+            $this->fail('Exception expected');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('postlockedaccepted', $e->errorcode);
+        }
+
+        // Someone else's post: the usual permission error.
+        $this->setUser($this->alice);
+        try {
+            $this->forum->require_can_change_post($reply, 'edit');
+            $this->fail('Exception expected');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('nopermissions', $e->errorcode);
+        }
+    }
+
+    public function test_editing_window_applies_to_web_services_and_renaming(): void {
+        global $DB;
+        $d = $this->start($this->alice, 'Title');
+        $DB->set_field('hiveforum_posts', 'timecreated', time() - 3600, ['id' => $d->firstpost]);
+        $DB->set_field('hiveforum_discussions', 'timecreated', time() - 3600, ['id' => $d->id]);
+
+        $this->setUser($this->alice);
+        foreach (
+            [
+                fn() => \mod_hiveforum\external\update_post::execute((int) $d->firstpost, 'Changed'),
+                fn() => \mod_hiveforum\external\delete_post::execute((int) $d->firstpost),
+                fn() => \mod_hiveforum\external\update_discussion::execute((int) $d->id, 'Renamed', []),
+            ] as $call
+        ) {
+            try {
+                $call();
+                $this->fail('Exception expected');
+            } catch (\moodle_exception $e) {
+                $this->assertEquals('editingtimeexpired', $e->errorcode);
+            }
+        }
+        $this->assertEquals('Some **text**', $DB->get_field('hiveforum_posts', 'message', ['id' => $d->firstpost]));
+
+        // The thread export tells the front-end when the window closes.
+        $exported = (new exporter($this->forum))->post(
+            $DB->get_record('hiveforum_discussions', ['id' => $d->id]),
+            $DB->get_record('hiveforum_posts', ['id' => $d->firstpost])
+        );
+        $this->assertFalse($exported['canedit']);
+        $this->assertEquals(time() - 3600 + 1800, $exported['editableuntil']);
     }
 }

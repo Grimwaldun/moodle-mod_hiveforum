@@ -25,8 +25,10 @@ use mod_hiveforum\local\subscriptions;
  * Daily digest: one message per user summarising the new posts in the discussions they follow,
  * for the users who chose "daily digest" in a forum.
  *
- * The window covers everything posted since the previous run, so nothing is lost or sent twice
- * whatever the schedule configured by the administrator.
+ * The window covers everything posted since the previous run, whatever the schedule configured by
+ * the administrator. The end of the window is saved only once the digests are sent, so a run that
+ * dies half-way loses nothing (the next run covers the same period again). Each digest is written
+ * in the recipient's language.
  *
  * @package    mod_hiveforum
  * @author     Grimwaldun <crymson.dev@gmail.com>
@@ -54,9 +56,9 @@ class send_digests extends \core\task\scheduled_task {
 
         $now = \core\di::get(\core\clock::class)->time();
         $since = (int) get_config('mod_hiveforum', 'digestlastrun') ?: $now - DAYSECS;
-        set_config('digestlastrun', $now, 'mod_hiveforum');
 
         if (!get_config('mod_hiveforum', 'enablenotifications')) {
+            set_config('digestlastrun', $now, 'mod_hiveforum');
             return;
         }
 
@@ -66,7 +68,8 @@ class send_digests extends \core\task\scheduled_task {
             $byforum[(int) $pref->hiveforum][] = (int) $pref->userid;
         }
 
-        $sections = []; // User id => list of HTML/text sections.
+        // First collect what each user should receive, then write each digest in the user's language.
+        $pending = []; // User id => list of [forum, discussion, posts].
         foreach ($byforum as $forumid => $userids) {
             try {
                 $forum = forum::from_instance_id($forumid);
@@ -92,7 +95,9 @@ class send_digests extends \core\task\scheduled_task {
 
             foreach ($userids as $userid) {
                 $user = \core_user::get_user($userid);
-                $items = [];
+                if (!$user || $user->deleted || $user->suspended) {
+                    continue;
+                }
                 foreach ($discussions as $discussion) {
                     if (
                         !notifier::can_receive($forum, $discussion, $user)
@@ -103,36 +108,67 @@ class send_digests extends \core\task\scheduled_task {
                     $mine = array_filter($posts, fn($p) => (int) $p->discussion === (int) $discussion->id
                         && (int) $p->userid !== $userid);
                     if ($mine) {
-                        $items[] = $this->discussion_section($forum, $discussion, array_values($mine));
+                        $pending[$userid][] = [$forum, $discussion, array_values($mine)];
                     }
-                }
-                if ($items) {
-                    $name = format_string($forum->instance->name, true, ['context' => $forum->context]);
-                    $sections[$userid][] = [
-                        'html' => '<h3>' . s($name) . '</h3>' . implode('', array_column($items, 'html')),
-                        'text' => "== $name ==\n\n" . implode("\n", array_column($items, 'text')),
-                        'count' => array_sum(array_column($items, 'count')),
-                    ];
                 }
             }
         }
 
-        foreach ($sections as $userid => $parts) {
-            $user = \core_user::get_user($userid);
-            $count = array_sum(array_column($parts, 'count'));
+        foreach ($pending as $userid => $items) {
+            try {
+                $this->send_digest(\core_user::get_user($userid), $items);
+            } catch (\Throwable $e) {
+                // One failing recipient must not block the others.
+                mtrace("  Digest for user {$userid} failed: " . $e->getMessage());
+            }
+        }
+
+        // Only now: if the task dies before this point, the next run covers the same period again.
+        set_config('digestlastrun', $now, 'mod_hiveforum');
+    }
+
+    /**
+     * Write and send the digest of one user, in that user's language.
+     *
+     * @param \stdClass $user
+     * @param array $items list of [forum, discussion, posts]
+     */
+    private function send_digest(\stdClass $user, array $items): void {
+        global $CFG;
+
+        \core\cron::setup_user($user);
+        $previouslang = force_current_language($user->lang ?: $CFG->lang);
+        try {
+            $byforum = [];
+            foreach ($items as [$forum, $discussion, $posts]) {
+                $byforum[$forum->get_cmid()]['forum'] = $forum;
+                $byforum[$forum->get_cmid()]['sections'][] = $this->discussion_section($forum, $discussion, $posts);
+            }
+            $html = $text = [];
+            $count = 0;
+            foreach ($byforum as ['forum' => $forum, 'sections' => $sections]) {
+                $name = format_string($forum->instance->name, true, ['context' => $forum->context]);
+                $html[] = '<h3>' . s($name) . '</h3>' . implode('', array_column($sections, 'html'));
+                $text[] = "== $name ==\n\n" . implode("\n", array_column($sections, 'text'));
+                $count += array_sum(array_column($sections, 'count'));
+            }
+
             $msg = new \core\message\message();
             $msg->component = 'mod_hiveforum';
             $msg->name = 'digest';
             $msg->userfrom = \core_user::get_noreply_user();
             $msg->userto = $user;
             $msg->subject = get_string('digestsubject', 'hiveforum', $count);
-            $msg->fullmessage = implode("\n\n", array_column($parts, 'text'));
+            $msg->fullmessage = implode("\n\n", $text);
             $msg->fullmessageformat = FORMAT_PLAIN;
-            $msg->fullmessagehtml = implode('', array_column($parts, 'html'));
-            $msg->smallmessage = get_string('digestsubject', 'hiveforum', $count);
+            $msg->fullmessagehtml = implode('', $html);
+            $msg->smallmessage = $msg->subject;
             $msg->notification = 1;
             message_send($msg);
-            mtrace("  Digest sent to user {$userid} ({$count} posts).");
+            mtrace("  Digest sent to user {$user->id} ({$count} posts).");
+        } finally {
+            force_current_language($previouslang);
+            \core\cron::setup_user();
         }
     }
 
@@ -151,7 +187,12 @@ class send_digests extends \core\task\scheduled_task {
         $text = "* $name ($url)\n";
         foreach (array_slice($posts, 0, self::MAX_POSTS_PER_DISCUSSION) as $post) {
             $author = \core_user::get_user($post->userid);
-            $excerpt = \mod_hiveforum\local\exporter::excerpt($post->message, (int) $post->messageformat, 160);
+            $excerpt = \mod_hiveforum\local\exporter::excerpt(
+                $post->message,
+                (int) $post->messageformat,
+                160,
+                $forum->context
+            );
             $who = $author ? fullname($author) : '';
             $html .= '<li><strong>' . s($who) . '</strong> : ' . s($excerpt) . '</li>';
             $text .= "  - $who : $excerpt\n";
