@@ -5,10 +5,12 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * @mention autocomplete for the composer.
  *
  * Typing "@" followed by a few letters lists the people who can see the discussion
- * (the server applies capabilities, enrolment and groups). Choosing one inserts the token
- * "@[Name](user:id)", which the server turns into a profile link and a notification.
+ * (the server applies capabilities, enrolment and groups). Choosing one inserts "@Name" in the
+ * editor; the composer remembers who it was and sends the token "@[Name](user:id)", which the
+ * server turns into a profile link and a notification. Editing the name turns it back into plain text.
  *
  * @module     mod_hiveforum/common/Mentions
+ * @author     Grimwaldun <crymson.dev@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -17,8 +19,32 @@ import { searchUsers } from "@moodle/lms/mod_hiveforum/common/repository";
 import UserAvatar from "@moodle/lms/mod_hiveforum/common/UserAvatar";
 const TRIGGER = /(^|\s)@([\p{L}\p{N}_.'-]{0,30})$/u;
 const DEBOUNCE_MS = 150;
-const mentionToken = /* @__PURE__ */ __name((user) => `@[${user.fullname.replace(/[[\]()\r\n]/g, "")}](user:${user.id}) `, "mentionToken");
-function useMentions({ source, textareaRef, value, setValue }) {
+const TOKEN = /@\[([^\]\r\n]{1,100})\]\(user:(\d{1,10})\)/gu;
+const tokenName = /* @__PURE__ */ __name((fullname) => fullname.replace(/[[\]()\r\n]/g, "").trim(), "tokenName");
+function tokensToDisplay(text) {
+  const known = /* @__PURE__ */ new Map();
+  const display = text.replace(TOKEN, (_all, name, id) => {
+    const clean = name.trim();
+    known.set(clean, Number(id));
+    return `@${clean}`;
+  });
+  return { text: display, known };
+}
+__name(tokensToDisplay, "tokensToDisplay");
+const escapeRegExp = /* @__PURE__ */ __name((text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "escapeRegExp");
+function displayToTokens(text, known) {
+  const names = [...known.keys()].filter(Boolean).sort((a, b) => b.length - a.length);
+  if (!names.length) {
+    return text;
+  }
+  const pattern = new RegExp(
+    `(^|[^\\p{L}\\p{N}_@\\]])@(${names.map(escapeRegExp).join("|")})(?![\\p{L}\\p{N}_])(?!\\]\\(user:)`,
+    "gu"
+  );
+  return text.replace(pattern, (_all, before, name) => `${before}@[${name}](user:${known.get(name)})`);
+}
+__name(displayToTokens, "displayToTokens");
+function useMentions({ source, textareaRef, value, setValue, onMention }) {
   const listId = useId();
   const [query, setQuery] = useState(null);
   const [start, setStart] = useState(0);
@@ -64,15 +90,17 @@ function useMentions({ source, textareaRef, value, setValue }) {
   const choose = useCallback((user) => {
     const el = textareaRef.current;
     const caret = el ? el.selectionStart : value.length;
-    const token = mentionToken(user);
+    const name = tokenName(user.fullname);
+    const token = `@${name} `;
     const next = value.slice(0, start) + token + value.slice(caret);
+    onMention(name, user.id);
     setValue(next);
     close();
     window.requestAnimationFrame(() => {
       el?.focus();
       el?.setSelectionRange(start + token.length, start + token.length);
     });
-  }, [textareaRef, value, start, setValue, close]);
+  }, [textareaRef, value, start, setValue, onMention, close]);
   const startMention = useCallback(() => {
     const el = textareaRef.current;
     if (!el) {
@@ -121,7 +149,7 @@ function useMentions({ source, textareaRef, value, setValue }) {
     enabled: Boolean(source),
     list: open ? /* @__PURE__ */ jsxDEV(MentionList, { id: listId, users: results, active, onChoose: choose, onHover: setActive }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
-      lineNumber: 169,
+      lineNumber: 206,
       columnNumber: 13
     }, this) : null
   };
@@ -144,17 +172,17 @@ function MentionList({ id, users, active, onChoose, onHover }) {
       children: [
         /* @__PURE__ */ jsxDEV(UserAvatar, { user, size: "md", decorative: true }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
-          lineNumber: 197,
+          lineNumber: 234,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV("span", { className: "hf-mentions__name", children: user.fullname }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
-          lineNumber: 198,
+          lineNumber: 235,
           columnNumber: 21
         }, this),
         user.isstaff && /* @__PURE__ */ jsxDEV("span", { className: "hf-badge hf-badge--staff", children: t("staff") }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
-          lineNumber: 199,
+          lineNumber: 236,
           columnNumber: 38
         }, this)
       ]
@@ -163,19 +191,20 @@ function MentionList({ id, users, active, onChoose, onHover }) {
     true,
     {
       fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
-      lineNumber: 185,
+      lineNumber: 222,
       columnNumber: 17
     },
     this
   )) }, void 0, false, {
     fileName: "public/mod/hiveforum/js/esm/src/common/Mentions.tsx",
-    lineNumber: 183,
+    lineNumber: 220,
     columnNumber: 9
   }, this);
 }
 __name(MentionList, "MentionList");
 export {
-  mentionToken,
+  displayToTokens,
+  tokensToDisplay,
   useMentions
 };
 //# sourceMappingURL=Mentions.dev.js.map

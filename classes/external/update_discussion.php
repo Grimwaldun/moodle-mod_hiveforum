@@ -67,7 +67,11 @@ class update_discussion extends external_api {
         [$forum, $discussion] = forum::from_discussion_id($params['discussionid']);
         self::validate_context($forum->context);
         $forum->require_can_see_discussion($discussion);
-        $forum->require($forum->can_edit_post((object) ['userid' => $discussion->userid]), 'edit');
+        // Renaming and retagging follow the editing rules of the opening post.
+        $forum->require_can_change_post(
+            (object) ['userid' => $discussion->userid, 'timecreated' => $discussion->timecreated],
+            'edit'
+        );
 
         api::update_discussion($forum, $discussion, $params['name'], $params['tags']);
         [, $discussion] = forum::from_discussion_id((int) $discussion->id);

@@ -141,6 +141,7 @@ final class structures {
             'reactions' => self::reactions(),
             'canedit' => new external_value(PARAM_BOOL, 'Can edit'),
             'candelete' => new external_value(PARAM_BOOL, 'Can delete'),
+            'editableuntil' => new external_value(PARAM_INT, 'Editing and deleting closes at this time (0: no limit)'),
             'canaccept' => new external_value(PARAM_BOOL, 'Can accept as answer'),
             'editurl' => new external_value(PARAM_URL, 'Full editor URL'),
         ]);

@@ -4,6 +4,67 @@ All notable changes to Hiveforum are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-12-24
+
+Moodle version: `2026122400`. No database changes.
+
+### Added
+
+- **Editing time limit**: authors can edit or delete their own posts, and rename their discussions,
+  only during a set time after publishing.
+  - New site setting `mod_hiveforum/maxeditingtime` (default 30 minutes), like the standard forum.
+  - An accepted answer can no longer be changed by its author, whatever the time.
+  - Moderators are not limited.
+  - The Edit and Delete buttons disappear when the time is up. The server refuses late changes with a clear message (`editingtimeexpired`, `postlockedaccepted`).
+  - Post web service data includes the new `editableuntil` field.
+
+### Changed
+
+- @mentions show as "@Name" in the editor instead of the raw `@[Name](user:id)` token. The token is still what is stored and sent. Editing the name turns the mention back into plain text.
+
+### Fixed
+
+- Discussion excerpts (list, accepted answer banner, digest) replace code blocks with "…" instead of flattening the code onto one line. Excerpts are formatted in the forum's context.
+- The daily digest is written in each recipient's language instead of the language of the cron.
+- The daily digest no longer loses posts when the task fails half-way. The end of the period is saved only once the digests are sent, and one failing recipient no longer blocks the others.
+
+### Removed
+
+- Unused files left over from 0.1.0: `amd/` (reactions module), `locallib.php`, and the `edit_form` and `reply_form` templates.
+
+## [0.3.3] - 2026-12-22
+
+Moodle version: `2026122201`.
+
+### Added
+
+- GitHub Actions workflow: tests and code style on development branches, and a weekly security scan.
+
+### Security
+
+- Discussion and forum names are escaped in the views without JavaScript (`noscript_forum` and `noscript_thread` templates).
+
+### Fixed
+
+- Stylesheet warnings: fluid sizes use media queries instead of `clamp()` / `min()`. The remaining `!important` rules are documented.
+
+## [0.3.2] - 2026-12-14
+
+Moodle version: `2026121401`.
+
+### Fixed
+
+- Moodle code checker warnings (docblocks, line lengths) in events, web services, backup and the business logic classes.
+
+## [0.3.1] - 2026-12-14
+
+Moodle version: `2026121400`.
+
+### Added
+
+- English README, Ko-fi support section, and issue templates (bug report, feature request).
+- Author in the header of every file, and a `.gitignore`.
+
 ## [0.3.0] - 2026-10-28
 
 Moodle version: `2026102800`. Requires Moodle 5.3. Upgrade from 0.2.0 is supported.
@@ -118,6 +179,10 @@ Moodle version: `2026072900`. Initial alpha release, for Moodle 4.0 and later.
 - Weekly contribution streaks.
 - English and French language strings.
 
+[0.3.4]: #034---2026-12-24
+[0.3.3]: #033---2026-12-22
+[0.3.2]: #032---2026-12-14
+[0.3.1]: #031---2026-12-14
 [0.3.0]: #030---2026-10-28
 [0.2.0]: #020---2026-10-23
 [0.1.0]: #010---2026-07-29
