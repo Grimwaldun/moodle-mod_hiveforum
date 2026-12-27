@@ -49,6 +49,7 @@ $string['askquestion_desc'] = 'This is a question: an answer can be accepted to 
 $string['bydefault'] = '(by default)';
 $string['cancel'] = 'Cancel';
 $string['cannotacceptpost'] = 'This post cannot be accepted as an answer.';
+$string['cannotdeletereplies'] = 'This message cannot be deleted because other people have replied to it.';
 $string['cannotpostingroup'] = 'You cannot start a discussion in this group.';
 $string['changemode'] = 'Change in the settings';
 $string['clearsearch'] = 'Clear search';

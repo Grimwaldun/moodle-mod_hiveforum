@@ -52,6 +52,7 @@ $string['askquestion_desc'] = 'C\'est une question : une réponse pourra être a
 $string['bydefault'] = '(par défaut)';
 $string['cancel'] = 'Annuler';
 $string['cannotacceptpost'] = 'Ce message ne peut pas être accepté comme réponse.';
+$string['cannotdeletereplies'] = 'Ce message ne peut pas être supprimé, car d’autres personnes y ont répondu.';
 $string['cannotpostingroup'] = 'Vous ne pouvez pas lancer de discussion dans ce groupe.';
 $string['changemode'] = 'Modifier dans les paramètres';
 $string['clearsearch'] = 'Effacer la recherche';

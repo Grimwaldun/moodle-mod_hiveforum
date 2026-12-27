@@ -4,6 +4,21 @@ All notable changes to Hiveforum are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.5] - 2026-12-27
+
+Moodle version: `2026122700`. No database changes. Security release: upgrading is recommended.
+
+### Security
+
+- Data sent to the React pages is fully escaped. A message containing a numeric HTML entity could overwrite other data and run a script, or leave the page empty.
+- Files attached to messages are always downloaded, never displayed on the site's domain, like in the standard forum.
+- Files attached to a discussion follow its group: with separate groups, other groups can no longer open them.
+- Authors can no longer delete a message (or discussion) once somebody else has replied. Moderators still can.
+- Restoring a course without its groups no longer shows group discussions to all participants.
+- Students can no longer accept their own reply as the answer to their question. They can still mark it as resolved.
+- A mention only links to a profile when the name is really the name of that user.
+- Unsent drafts are kept per user, so they are not shown to the next user of a shared computer. Drafts saved by earlier versions are discarded.
+
 ## [0.3.4] - 2026-12-24
 
 Moodle version: `2026122400`. No database changes.

@@ -133,6 +133,9 @@ function hiveforum_user_outline($course, $user, $mod, $hiveforum) {
 /**
  * Serves files attached to posts (images inserted with the full editor).
  *
+ * Files are always sent as downloads, like in mod_forum: an HTML file uploaded by a student must
+ * never be displayed on the site's own domain. Images embedded in messages are not affected.
+ *
  * @param stdClass $course
  * @param stdClass $cm
  * @param context $context
@@ -157,12 +160,13 @@ function hiveforum_pluginfile($course, $cm, $context, $filearea, $args, $forcedo
 
     $itemid = (int) array_shift($args);
 
-    // Make sure the post belongs to this activity.
-    $sql = "SELECT p.id
+    // Make sure the post belongs to this activity, and that the user can see its discussion (groups).
+    $sql = "SELECT d.*
               FROM {hiveforum_posts} p
               JOIN {hiveforum_discussions} d ON d.id = p.discussion
              WHERE p.id = :postid AND d.hiveforum = :forum";
-    if (!$DB->record_exists_sql($sql, ['postid' => $itemid, 'forum' => $cm->instance])) {
+    $discussion = $DB->get_record_sql($sql, ['postid' => $itemid, 'forum' => $cm->instance]);
+    if (!$discussion || !\mod_hiveforum\local\forum::from_cmid((int) $cm->id)->can_see_discussion($discussion)) {
         return false;
     }
 
@@ -175,7 +179,7 @@ function hiveforum_pluginfile($course, $cm, $context, $filearea, $args, $forcedo
         return false;
     }
 
-    send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+    send_stored_file($file, DAYSECS, 0, true, $options); // Download MUST be forced - security!
 }
 
 /**

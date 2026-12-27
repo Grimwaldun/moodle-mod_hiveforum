@@ -429,7 +429,49 @@ final class api {
         }
         $rs->close();
 
+        $replied = self::find_posts_with_replies_from_others($posts);
+        foreach ($posts as $post) {
+            $post->hasotherreplies = isset($replied[(int) $post->id]);
+        }
+
         return array_values($posts);
+    }
+
+    /**
+     * Has somebody else than its author replied below this post, at any depth?
+     *
+     * @param stdClass $post needs id and discussion; ->hasotherreplies is used when set by get_posts()
+     * @return bool
+     */
+    public static function has_replies_from_others(stdClass $post): bool {
+        global $DB;
+        if (isset($post->hasotherreplies)) {
+            return $post->hasotherreplies;
+        }
+        $posts = $DB->get_records('hiveforum_posts', ['discussion' => $post->discussion], '', 'id, parent, userid');
+        return isset(self::find_posts_with_replies_from_others($posts)[(int) $post->id]);
+    }
+
+    /**
+     * Posts that have at least one reply, at any depth, written by somebody else.
+     *
+     * @param stdClass[] $posts every post of one discussion, indexed by id (id, parent, userid)
+     * @return array<int, bool> post id => true
+     */
+    private static function find_posts_with_replies_from_others(array $posts): array {
+        $result = [];
+        foreach ($posts as $post) {
+            $seen = [];
+            $parentid = (int) $post->parent;
+            while (isset($posts[$parentid]) && !isset($seen[$parentid])) {
+                $seen[$parentid] = true;
+                if ((int) $posts[$parentid]->userid !== (int) $post->userid) {
+                    $result[$parentid] = true;
+                }
+                $parentid = (int) $posts[$parentid]->parent;
+            }
+        }
+        return $result;
     }
 
     /**
