@@ -23,6 +23,7 @@
  */
 
 import {useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode} from 'react';
+import config from '@moodle/lms/core/config';
 import Icon, {type IconName} from '@moodle/lms/mod_hiveforum/common/Icon';
 import {useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
 import {
@@ -31,11 +32,16 @@ import {
 import UserAvatar from '@moodle/lms/mod_hiveforum/common/UserAvatar';
 import type {User} from '@moodle/lms/mod_hiveforum/common/types';
 
-/** Per-viewer draft storage; browser storage may be unavailable, so every access is guarded. */
+/** Storage key of a draft. It includes the user id: on a shared computer, drafts must not be shown to the next user. */
+const storageKey = (key: string): string => `mod_hiveforum/draft/user${config.userId}/${key}`;
+
+/** Per-user draft storage; browser storage may be unavailable, so every access is guarded. */
 const drafts = {
     get(key: string): string {
         try {
-            return window.localStorage.getItem(`mod_hiveforum/draft/${key}`) ?? '';
+            // Drafts saved before 0.3.5 have no owner: drop them.
+            window.localStorage.removeItem(`mod_hiveforum/draft/${key}`);
+            return window.localStorage.getItem(storageKey(key)) ?? '';
         } catch {
             return '';
         }
@@ -43,9 +49,9 @@ const drafts = {
     set(key: string, value: string): void {
         try {
             if (value.trim()) {
-                window.localStorage.setItem(`mod_hiveforum/draft/${key}`, value);
+                window.localStorage.setItem(storageKey(key), value);
             } else {
-                window.localStorage.removeItem(`mod_hiveforum/draft/${key}`);
+                window.localStorage.removeItem(storageKey(key));
             }
         } catch {
             // Ignore: drafts are a convenience only.

@@ -79,6 +79,9 @@ class renderer extends \plugin_renderer_base {
     /**
      * Mount point for a React component, with a skeleton shown until the module is loaded.
      *
+     * JSON_HEX_AMP is required: s() leaves numeric entities (&#34;) untouched, so without it a
+     * message containing one would close its JSON string and could overwrite other props.
+     *
      * @param string $component component path inside @moodle/lms
      * @param array $props
      * @param string $variant skeleton variant
@@ -87,7 +90,7 @@ class renderer extends \plugin_renderer_base {
     private function mount(string $component, array $props, string $variant): string {
         return \html_writer::div('', 'hf-mount hf-mount--' . $variant, [
             'data-react-component' => '@moodle/lms/' . $component,
-            'data-react-props' => json_encode($props, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'data-react-props' => json_encode($props, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_AMP),
         ]);
     }
 }

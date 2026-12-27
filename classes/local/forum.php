@@ -466,7 +466,10 @@ final class forum {
     /**
      * Can the current user delete this post?
      *
-     * @param stdClass $post needs userid, timecreated and isaccepted
+     * Deleting a post deletes the replies below it, so authors cannot delete a post once somebody
+     * else has replied. Moderators are not limited.
+     *
+     * @param stdClass $post needs id, discussion, userid, timecreated and isaccepted
      * @return bool
      */
     public function can_delete_post(stdClass $post): bool {
@@ -476,7 +479,8 @@ final class forum {
         }
         return (int) $post->userid === (int) $USER->id
             && has_capability('mod/hiveforum:deleteownpost', $this->context)
-            && !$this->is_post_locked_for_author($post);
+            && !$this->is_post_locked_for_author($post)
+            && !api::has_replies_from_others($post);
     }
 
     /**
@@ -497,6 +501,12 @@ final class forum {
             }
             throw new \moodle_exception('editingtimeexpired', 'hiveforum', '', format_time(self::get_max_editing_time()));
         }
+        if (
+            $action === 'delete' && (int) $post->userid === (int) $USER->id
+            && has_capability('mod/hiveforum:deleteownpost', $this->context) && api::has_replies_from_others($post)
+        ) {
+            throw new \moodle_exception('cannotdeletereplies', 'hiveforum');
+        }
         $this->require(false, $action);
     }
 
@@ -513,6 +523,22 @@ final class forum {
             return true;
         }
         return $this->is_real_user() && (int) $discussion->userid === (int) $USER->id;
+    }
+
+    /**
+     * Can the current user accept (or un-accept) this reply as the answer?
+     *
+     * Except for moderators, nobody can accept their own reply: it would let students complete the
+     * "accepted answers" rule on their own. They can still mark their question as resolved.
+     *
+     * @param stdClass $discussion
+     * @param stdClass $post needs userid and isaccepted
+     * @return bool
+     */
+    public function can_accept(stdClass $discussion, stdClass $post): bool {
+        global $USER;
+        return $this->can_resolve($discussion)
+            && ($this->can_moderate() || !empty($post->isaccepted) || (int) $post->userid !== (int) $USER->id);
     }
 
     /**

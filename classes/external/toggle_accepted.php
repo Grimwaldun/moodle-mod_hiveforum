@@ -54,7 +54,7 @@ class toggle_accepted extends external_api {
         [$forum, $discussion, $post] = forum::from_post_id($params['postid']);
         self::validate_context($forum->context);
         $forum->require_can_see_discussion($discussion);
-        $forum->require($forum->can_resolve($discussion), 'acceptanswer');
+        $forum->require($forum->can_accept($discussion, $post), 'acceptanswer');
 
         $accepted = api::toggle_accepted($discussion, $post);
 

@@ -261,4 +261,44 @@ final class groups_test extends \core_external\tests\externallib_testcase {
         $this->assertNotContains((int) $this->bob->id, $ids);
         $this->assertContains((int) $this->teacher->id, $ids);
     }
+
+    public function test_files_follow_the_group_of_the_discussion(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/hiveforum/lib.php');
+        $forum = $this->forum(SEPARATEGROUPS);
+        $d = $this->start($forum, $this->alice, (int) $this->groupa->id, 'Secret');
+        get_file_storage()->create_file_from_string([
+            'contextid' => $forum->context->id, 'component' => 'mod_hiveforum', 'filearea' => 'post',
+            'itemid' => $d->firstpost, 'filepath' => '/', 'filename' => 'secret.txt',
+        ], 'group A only');
+
+        // Serving the file for real closes the output buffers, so only the refusals are tested here.
+        $cm = get_coursemodule_from_id('hiveforum', $forum->get_cmid(), 0, false, MUST_EXIST);
+        foreach ([$this->bob, $this->carol] as $user) {
+            $this->setUser($user);
+            $this->assertFalse(hiveforum_pluginfile(
+                $this->course,
+                $cm,
+                $forum->context,
+                'post',
+                [$d->firstpost, 'secret.txt'],
+                false,
+                ['dontdie' => true]
+            ));
+        }
+    }
+
+    public function test_discussion_of_a_lost_group_stays_hidden(): void {
+        global $DB;
+        $forum = $this->forum(SEPARATEGROUPS);
+        $d = $this->start($forum, $this->alice, (int) $this->groupa->id, 'Restored');
+        $DB->set_field('hiveforum_discussions', 'groupid', -1, ['id' => $d->id]); // See the restore step.
+        $d->groupid = -1;
+        foreach ([[$this->alice, false], [$this->carol, false], [$this->teacher, true]] as [$user, $visible]) {
+            $this->setUser($user);
+            $fresh = forum::from_cmid($forum->get_cmid());
+            $this->assertEquals($visible, $fresh->can_see_discussion($d));
+            $this->assertEquals((int) $visible, api::get_discussions($fresh, (int) $user->id)['total']);
+        }
+    }
 }

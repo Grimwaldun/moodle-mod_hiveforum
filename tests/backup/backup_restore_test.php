@@ -37,6 +37,54 @@ require_once($CFG->dirroot . '/course/lib.php');
  */
 #[\PHPUnit\Framework\Attributes\CoversNothing]
 final class backup_restore_test extends \advanced_testcase {
+    public function test_restore_without_groups_does_not_open_discussions(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $group = $gen->create_group(['courseid' => $course->id]);
+        $cm = $gen->create_module('hiveforum', ['course' => $course->id, 'groupmode' => SEPARATEGROUPS]);
+        $forum = forum::from_cmid((int) $cm->cmid);
+        foreach ([(int) $group->id => 'Group', 0 => 'Everybody'] as $groupid => $name) {
+            api::create_discussion($forum, (int) $USER->id, $name, 'x', FORMAT_MARKDOWN, false, [], null, [], $groupid);
+        }
+
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $course->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id
+        );
+        $bc->get_plan()->get_setting('users')->set_value(true);
+        $bc->get_plan()->get_setting('groups')->set_value(false);
+        $bc->execute_plan();
+        $file = $bc->get_results()['backup_destination'];
+        $bc->destroy();
+        $file->extract_to_pathname(
+            get_file_packer('application/vnd.moodle.backup'),
+            make_backup_temp_directory('hfbackupnogroups')
+        );
+        $newcourseid = \restore_dbops::create_new_course('Restored', 'NOGROUPS', $course->category);
+        $rc = new \restore_controller(
+            'hfbackupnogroups',
+            $newcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE
+        );
+        $this->assertTrue($rc->execute_precheck());
+        $rc->execute_plan();
+        $rc->destroy();
+
+        $newforumid = $DB->get_field('hiveforum', 'id', ['course' => $newcourseid], MUST_EXIST);
+        $groupids = $DB->get_records_menu('hiveforum_discussions', ['hiveforum' => $newforumid], '', 'name, groupid');
+        $this->assertEquals(['Group' => -1, 'Everybody' => 0], $groupids);
+    }
+
     public function test_backup_and_restore_course_with_user_data(): void {
         global $DB, $USER;
         $this->resetAfterTest();

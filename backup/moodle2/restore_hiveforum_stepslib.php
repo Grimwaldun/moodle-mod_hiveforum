@@ -77,7 +77,9 @@ class restore_hiveforum_activity_structure_step extends restore_activity_structu
         $data->hiveforum = $this->get_new_parentid('hiveforum');
         $data->userid = $this->get_mappingid('user', $data->userid);
         $data->usermodified = $this->get_mappingid('user', $data->usermodified, 0);
-        $data->groupid = empty($data->groupid) ? 0 : (int) $this->get_mappingid('group', $data->groupid, 0);
+        // A group that is not restored must not become 0 (all participants): that would show the discussion
+        // to everybody. With -1, only users who can access all groups see it in separate groups.
+        $data->groupid = empty($data->groupid) ? 0 : (int) $this->get_mappingid('group', $data->groupid, -1);
         // The first post is remapped in after_execute(), once posts are restored.
         $newid = $DB->insert_record('hiveforum_discussions', $data);
         $this->set_mapping('hiveforum_discussion', $oldid, $newid);

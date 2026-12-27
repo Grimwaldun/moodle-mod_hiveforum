@@ -147,6 +147,15 @@ final class external_test extends \core_external\tests\externallib_testcase {
         }
     }
 
+    public function test_student_cannot_accept_own_reply(): void {
+        $created = $this->question();
+        $this->setUser($this->alice);
+        $reply = $this->call(add_post::class, [$created['discussionid'], 0, 'My own answer']);
+        $this->assertFalse($reply['post']['canaccept']);
+        $this->expectException(\moodle_exception::class);
+        toggle_accepted::execute($reply['post']['id']);
+    }
+
     public function test_student_cannot_pin_but_teacher_can(): void {
         $created = $this->question();
         $this->setUser($this->bob);
