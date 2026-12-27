@@ -263,7 +263,7 @@ final class groups_test extends \core_external\tests\externallib_testcase {
     }
 
     public function test_files_follow_the_group_of_the_discussion(): void {
-        global $CFG;
+        global $CFG, $PAGE;
         require_once($CFG->dirroot . '/mod/hiveforum/lib.php');
         $forum = $this->forum(SEPARATEGROUPS);
         $d = $this->start($forum, $this->alice, (int) $this->groupa->id, 'Secret');
@@ -276,6 +276,8 @@ final class groups_test extends \core_external\tests\externallib_testcase {
         $cm = get_coursemodule_from_id('hiveforum', $forum->get_cmid(), 0, false, MUST_EXIST);
         foreach ([$this->bob, $this->carol] as $user) {
             $this->setUser($user);
+            // Sending emails (e.g. enrolment welcome messages) sets up the theme, which require_login() cannot change.
+            $PAGE->reset_theme_and_output();
             $this->assertFalse(hiveforum_pluginfile(
                 $this->course,
                 $cm,
