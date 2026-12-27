@@ -152,9 +152,16 @@ final class features_test extends \core_external\tests\externallib_testcase {
         global $DB;
         $this->assertEquals([12, 5], mentions::extract_userids('Hi @[A](user:12), @[B](user:5) and @[A](user:12)'));
         $this->assertEquals('Hi @Ann!', mentions::to_text('Hi @[Ann](user:3)!'));
-        $html = mentions::render('Hi @[<b>Ann</b>](user:3)', (int) FORMAT_HTML, 7);
+        $ann = $this->getDataGenerator()->create_user(['firstname' => 'Ann (R&D)', 'lastname' => "O'Neil"]);
+        $html = mentions::render("Hi @[Ann R&amp;D O'Neil](user:{$ann->id})", (int) FORMAT_HTML, 7);
         $this->assertStringContainsString('class="hf-mention"', $html);
+        $this->assertStringContainsString('R&amp;D', $html);
+
+        // The name is not the one of that user, or there is no such user: no link, and no markup.
+        $html = mentions::render("Hi @[<b>Head teacher</b>](user:{$ann->id}) @[Ann](user:0)", (int) FORMAT_HTML, 7);
+        $this->assertStringNotContainsString('hf-mention', $html);
         $this->assertStringNotContainsString('<b>', $html);
+        $this->assertStringContainsString('Head teacher', $html);
 
         $forum = $this->forum(['subscriptionmode' => subscriptions::DISABLED]);
         $stranger = $this->getDataGenerator()->create_user();

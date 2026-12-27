@@ -304,6 +304,55 @@ final class api_test extends \advanced_testcase {
         $this->assertEquals('Hi @Alice Smith!', exporter::excerpt('Hi @[Alice Smith](user:3)!', FORMAT_MARKDOWN));
     }
 
+    public function test_author_cannot_delete_replies_of_others(): void {
+        global $DB;
+        $d = $this->start($this->alice);
+        $post = fn($id) => $DB->get_record('hiveforum_posts', ['id' => $id], '*', MUST_EXIST);
+
+        // Alone in the thread: the author can delete.
+        $own = api::add_post($this->forum, $d, 0, (int) $this->alice->id, 'mine', FORMAT_MARKDOWN);
+        $nested = api::add_post($this->forum, $d, (int) $own->id, (int) $this->alice->id, 'mine too', FORMAT_MARKDOWN);
+        $this->setUser($this->alice);
+        $this->assertTrue($this->forum->can_delete_post($post($own->id)));
+        $this->assertTrue($this->forum->can_delete_post($post($d->firstpost)));
+
+        // Somebody replies, two levels below.
+        $reply = api::add_post($this->forum, $d, (int) $nested->id, (int) $this->bob->id, 'reply', FORMAT_MARKDOWN);
+        foreach ([$d->firstpost, $own->id, $nested->id] as $id) {
+            $this->assertFalse($this->forum->can_delete_post($post($id)));
+            $this->assertTrue($this->forum->can_edit_post($post($id)));
+        }
+        foreach (api::get_posts($d, (int) $this->alice->id) as $listed) {
+            $this->assertEquals((int) $listed->id !== (int) $reply->id, $listed->hasotherreplies);
+        }
+        try {
+            $this->forum->require_can_change_post($post($own->id), 'delete');
+            $this->fail('Exception expected');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('cannotdeletereplies', $e->errorcode);
+        }
+
+        $this->setUser($this->bob);
+        $this->assertTrue($this->forum->can_delete_post($post($reply->id)));
+        $this->setUser($this->teacher);
+        $this->assertTrue($this->forum->can_delete_post($post($own->id)));
+    }
+
+    public function test_cannot_accept_own_reply(): void {
+        $q = $this->start($this->alice, 'Q', true);
+        $own = api::add_post($this->forum, $q, 0, (int) $this->alice->id, 'mine', FORMAT_MARKDOWN);
+        $other = api::add_post($this->forum, $q, 0, (int) $this->bob->id, 'other', FORMAT_MARKDOWN);
+        $this->setUser($this->alice);
+        $this->assertFalse($this->forum->can_accept($q, $own));
+        $this->assertTrue($this->forum->can_accept($q, $other));
+        // An own reply accepted earlier (or by a teacher) can still be un-accepted.
+        $own->isaccepted = 1;
+        $this->assertTrue($this->forum->can_accept($q, $own));
+        $own->isaccepted = 0;
+        $this->setUser($this->teacher);
+        $this->assertTrue($this->forum->can_accept($q, $own));
+    }
+
     public function test_editing_window(): void {
         global $DB;
         $d = $this->start($this->alice, 'Question', true);

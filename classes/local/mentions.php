@@ -50,16 +50,60 @@ final class mentions {
     }
 
     /**
+     * Accepted display names of the users mentioned in some messages.
+     *
+     * @param string[] $messages
+     * @param array $known user id => names, names already loaded, not fetched again
+     * @return array<int, string[]> user id => names (empty when the user does not exist)
+     */
+    public static function get_names(array $messages, array $known = []): array {
+        global $DB;
+        $ids = array_diff(array_merge([], ...array_values(array_map(self::extract_userids(...), $messages))), array_keys($known));
+        if (!$ids) {
+            return [];
+        }
+        $names = array_fill_keys($ids, []);
+        $fields = 'id, ' . implode(', ', \core_user\fields::get_name_fields());
+        [$insql, $params] = $DB->get_in_or_equal(array_values(array_unique($ids)));
+        foreach ($DB->get_records_select('user', "deleted = 0 AND id $insql", $params, '', $fields) as $user) {
+            // What the author saw in the list depends on their right to view full names.
+            $names[(int) $user->id] = [self::token_name(fullname($user)), self::token_name(fullname($user, true))];
+        }
+        return $names;
+    }
+
+    /**
+     * Name as stored in a token: brackets, parentheses and line breaks removed (see Mentions.tsx).
+     *
+     * @param string $fullname
+     * @return string
+     */
+    private static function token_name(string $fullname): string {
+        return trim(preg_replace('/[\[\]()\r\n]/', '', $fullname));
+    }
+
+    /**
      * Replace mention tokens by profile links (before format_text).
+     *
+     * The name comes from the message, so it is only linked when it is really the name of that user:
+     * nobody can show "@Head teacher" with a link to somebody else. Otherwise it stays plain text.
      *
      * @param string $message
      * @param int $format
      * @param int $courseid
+     * @param array|null $names user id => names, result of get_names(), loaded when null
      * @return string
      */
-    public static function render(string $message, int $format, int $courseid): string {
-        return preg_replace_callback(self::PATTERN, function (array $m) use ($format, $courseid): string {
+    public static function render(string $message, int $format, int $courseid, ?array $names = null): string {
+        $names ??= self::get_names([$message]);
+        return preg_replace_callback(self::PATTERN, function (array $m) use ($format, $courseid, $names): string {
             $name = trim($m[1]);
+            if ($format !== (int) FORMAT_PLAIN) {
+                $name = html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8'); // The rich text editor encodes "&".
+            }
+            if ($format !== (int) FORMAT_PLAIN && !in_array($name, $names[(int) $m[2]] ?? [], true)) {
+                return '@' . s($name);
+            }
             if ($format === (int) FORMAT_PLAIN) {
                 return '@' . $name;
             }

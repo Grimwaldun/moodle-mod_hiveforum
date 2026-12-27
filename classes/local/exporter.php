@@ -38,6 +38,9 @@ final class exporter {
     /** @var array<int, bool>|null Ids of users who can moderate. */
     private ?array $staff = null;
 
+    /** @var array<int, string[]> Names of the mentioned users, see mentions::get_names(). */
+    private array $mentionnames = [];
+
     /** @var array<int, int> Streaks cache. */
     private array $streaks = [];
 
@@ -301,6 +304,7 @@ final class exporter {
      */
     public function posts(stdClass $discussion, array $posts): array {
         $this->preload_users(array_map(fn($p) => (int) $p->userid, $posts));
+        $this->mentionnames += mentions::get_names(array_map(fn($p) => $p->message, $posts), $this->mentionnames);
         return array_map(fn($p) => $this->post($discussion, $p), $posts);
     }
 
@@ -327,7 +331,13 @@ final class exporter {
             // Content wiped by a privacy request.
             $message = \html_writer::tag('p', get_string('deletedcontent', 'hiveforum'), ['class' => 'hf-wiped']);
         } else {
-            $message = mentions::render($message, (int) $post->messageformat, (int) $forum->course->id);
+            $this->mentionnames += mentions::get_names([$message], $this->mentionnames);
+            $message = mentions::render(
+                $message,
+                (int) $post->messageformat,
+                (int) $forum->course->id,
+                $this->mentionnames
+            );
             $message = format_text($message, (int) $post->messageformat, ['context' => $context]);
         }
 
@@ -352,7 +362,7 @@ final class exporter {
             'candelete' => $forum->can_delete_post($post),
             // Moderators are not limited: 0. Otherwise the end of the author's editing window.
             'editableuntil' => $forum->can_moderate() ? 0 : forum::get_editable_until($post),
-            'canaccept' => $discussion->posttype === 'question' && !$isfirst && $forum->can_resolve($discussion),
+            'canaccept' => $discussion->posttype === 'question' && !$isfirst && $forum->can_accept($discussion, $post),
             'editurl' => (new url('/mod/hiveforum/post.php', ['edit' => $post->id]))->out(false),
         ];
     }
