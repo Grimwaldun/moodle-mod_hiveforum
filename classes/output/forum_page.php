@@ -47,6 +47,7 @@ class forum_page implements \core\output\renderable, react_component_renderable 
      * @param string $tag
      * @param string $sort
      * @param int $activegroup
+     * @param string $groupmenu HTML of the group selector, if any
      */
     public function __construct(
         /** @var forum */
@@ -61,7 +62,18 @@ class forum_page implements \core\output\renderable, react_component_renderable 
         private readonly string $sort = 'recent',
         /** @var int */
         private readonly int $activegroup = 0,
+        /** @var string */
+        private readonly string $groupmenu = '',
     ) {
+    }
+
+    /**
+     * HTML of the group selector shown above the list.
+     *
+     * @return string
+     */
+    public function get_group_menu(): string {
+        return $this->groupmenu;
     }
 
     #[\Override]

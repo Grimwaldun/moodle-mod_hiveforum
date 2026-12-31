@@ -50,23 +50,6 @@ if (empty($instances)) {
     );
 }
 
-$table = new html_table();
-$table->head = [get_string('name'), get_string('discussions', 'hiveforum'), get_string('unread', 'hiveforum')];
-$table->attributes['class'] = 'generaltable mod_index';
-
-foreach ($instances as $instance) {
-    $discussions = $DB->count_records('hiveforum_discussions', ['hiveforum' => $instance->id]);
-    $unread = isguestuser() ? 0 : \mod_hiveforum\local\api::count_unread(
-        \mod_hiveforum\local\forum::from_instance_id((int) $instance->id),
-        (int) $USER->id
-    );
-    $link = html_writer::link(
-        new moodle_url('/mod/hiveforum/view.php', ['id' => $instance->coursemodule]),
-        format_string($instance->name),
-        ['class' => $instance->visible ? '' : 'dimmed']
-    );
-    $table->data[] = [$link, $discussions, $unread ? html_writer::span($unread, 'badge text-bg-primary') : '0'];
-}
-echo html_writer::table($table);
+echo $PAGE->get_renderer('mod_hiveforum')->render(new \mod_hiveforum\output\index_page($instances));
 
 echo $OUTPUT->footer();

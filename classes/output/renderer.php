@@ -42,8 +42,9 @@ class renderer extends \plugin_renderer_base {
             $discussion['name'] = $this->plain_text($discussion['name']);
             return $discussion;
         }, $props['discussions']);
-        return $this->mount($page->get_react_component_name(), $props, 'forum')
-            . \html_writer::tag('noscript', $this->render_from_template('mod_hiveforum/noscript_forum', $context));
+        $context['groupmenu'] = $page->get_group_menu();
+        $context += $this->mount_context($page->get_react_component_name(), $props);
+        return $this->render_from_template('mod_hiveforum/forum_page', $context);
     }
 
     /**
@@ -62,8 +63,8 @@ class renderer extends \plugin_renderer_base {
             $post['timecreatedstr'] = userdate($post['timecreated']);
             return $post;
         }, $props['posts']);
-        return $this->mount($page->get_react_component_name(), $props, 'thread')
-            . \html_writer::tag('noscript', $this->render_from_template('mod_hiveforum/noscript_thread', $context));
+        $context += $this->mount_context($page->get_react_component_name(), $props);
+        return $this->render_from_template('mod_hiveforum/thread_page', $context);
     }
 
     /**
@@ -77,20 +78,19 @@ class renderer extends \plugin_renderer_base {
     }
 
     /**
-     * Mount point for a React component, with a skeleton shown until the module is loaded.
+     * Template context of the mount point of a React component.
      *
-     * JSON_HEX_AMP is required: s() leaves numeric entities (&#34;) untouched, so without it a
+     * JSON_HEX_AMP is required: {{ }} leaves numeric entities (&#34;) untouched, so without it a
      * message containing one would close its JSON string and could overwrite other props.
      *
      * @param string $component component path inside @moodle/lms
      * @param array $props
-     * @param string $variant skeleton variant
-     * @return string
+     * @return array
      */
-    private function mount(string $component, array $props, string $variant): string {
-        return \html_writer::div('', 'hf-mount hf-mount--' . $variant, [
-            'data-react-component' => '@moodle/lms/' . $component,
-            'data-react-props' => json_encode($props, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_AMP),
-        ]);
+    private function mount_context(string $component, array $props): array {
+        return [
+            'reactcomponent' => '@moodle/lms/' . $component,
+            'reactprops' => json_encode($props, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_AMP),
+        ];
     }
 }
