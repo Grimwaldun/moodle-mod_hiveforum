@@ -11,6 +11,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  *
  * @module     mod_hiveforum/Forum
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -119,75 +120,75 @@ function ForumView(props) {
         /* @__PURE__ */ jsxDEV("span", { className: "hf-stat", children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "layers", size: 16 }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 159,
+            lineNumber: 160,
             columnNumber: 47
           }, this),
           /* @__PURE__ */ jsxDEV("strong", { children: stats.discussions }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 160,
+            lineNumber: 161,
             columnNumber: 25
           }, this),
           " ",
           t.plural(stats.discussions, "stat_discussion", "stat_discussions")
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 159,
+          lineNumber: 160,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV("span", { className: "hf-stat", children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "chat", size: 16 }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 162,
+            lineNumber: 163,
             columnNumber: 47
           }, this),
           /* @__PURE__ */ jsxDEV("strong", { children: stats.posts }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 163,
+            lineNumber: 164,
             columnNumber: 25
           }, this),
           " ",
           t.plural(stats.posts, "stat_message", "stat_messages")
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 162,
+          lineNumber: 163,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV("span", { className: "hf-stat", children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "users", size: 16 }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 165,
+            lineNumber: 166,
             columnNumber: 47
           }, this),
           /* @__PURE__ */ jsxDEV("strong", { children: stats.participants }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 166,
+            lineNumber: 167,
             columnNumber: 25
           }, this),
           " ",
           t.plural(stats.participants, "stat_participant", "stat_participants")
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 165,
+          lineNumber: 166,
           columnNumber: 21
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 158,
+        lineNumber: 159,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV("div", { className: "hf-hero__actions", children: [
         currentuser && /* @__PURE__ */ jsxDEV(StreakChip, { weeks: currentuser.streak, large: true }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 170,
+          lineNumber: 171,
           columnNumber: 37
         }, this),
         caps.canviewreports && /* @__PURE__ */ jsxDEV("a", { className: "hf-iconbtn", href: props.reporturl, title: t("engagementreport"), "aria-label": t("engagementreport"), children: /* @__PURE__ */ jsxDEV(Icon, { name: "report" }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 173,
+          lineNumber: 174,
           columnNumber: 29
         }, this) }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 172,
+          lineNumber: 173,
           columnNumber: 25
         }, this),
         caps.canmanagesubscriptions && /* @__PURE__ */ jsxDEV(
@@ -199,7 +200,7 @@ function ForumView(props) {
             "aria-label": t("managesubscriptions"),
             children: /* @__PURE__ */ jsxDEV(Icon, { name: "users2" }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-              lineNumber: 179,
+              lineNumber: 180,
               columnNumber: 29
             }, this)
           },
@@ -207,37 +208,37 @@ function ForumView(props) {
           false,
           {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 177,
+            lineNumber: 178,
             columnNumber: 25
           },
           this
         ),
         props.preferences && /* @__PURE__ */ jsxDEV(NotificationMenu, { cmid, preferences: props.preferences }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 182,
+          lineNumber: 183,
           columnNumber: 43
         }, this),
         caps.canstart && !composing && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-primary hf-btn-new", onClick: () => setComposing(true), children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "plus", size: 18 }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 185,
+            lineNumber: 186,
             columnNumber: 29
           }, this),
           " ",
           t("newdiscussion")
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 184,
+          lineNumber: 185,
           columnNumber: 25
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 169,
+        lineNumber: 170,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-      lineNumber: 157,
+      lineNumber: 158,
       columnNumber: 13
     }, this),
     composing && /* @__PURE__ */ jsxDEV(
@@ -257,7 +258,7 @@ function ForumView(props) {
       false,
       {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 192,
+        lineNumber: 193,
         columnNumber: 17
       },
       this
@@ -276,7 +277,7 @@ function ForumView(props) {
               t(f.label),
               count > 0 && /* @__PURE__ */ jsxDEV("span", { className: `hf-tab__count ${f.id === "unread" ? "is-accent" : ""}`, children: count }, void 0, false, {
                 fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-                lineNumber: 218,
+                lineNumber: 219,
                 columnNumber: 47
               }, this)
             ]
@@ -285,26 +286,26 @@ function ForumView(props) {
           true,
           {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 210,
+            lineNumber: 211,
             columnNumber: 29
           },
           this
         );
       }) }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 206,
+        lineNumber: 207,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV("div", { className: "hf-toolbar__right", children: [
         /* @__PURE__ */ jsxDEV("div", { className: "hf-search", role: "search", children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "search", size: 16, className: "hf-search__icon" }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 225,
+            lineNumber: 226,
             columnNumber: 25
           }, this),
           /* @__PURE__ */ jsxDEV("label", { htmlFor: "hf-search-input", className: "visually-hidden", children: t("searchdiscussions") }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 226,
+            lineNumber: 227,
             columnNumber: 25
           }, this),
           /* @__PURE__ */ jsxDEV(
@@ -321,7 +322,7 @@ function ForumView(props) {
             false,
             {
               fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-              lineNumber: 227,
+              lineNumber: 228,
               columnNumber: 25
             },
             this
@@ -335,7 +336,7 @@ function ForumView(props) {
               "aria-label": t("clearsearch"),
               children: /* @__PURE__ */ jsxDEV(Icon, { name: "x", size: 14 }, void 0, false, {
                 fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-                lineNumber: 238,
+                lineNumber: 239,
                 columnNumber: 33
               }, this)
             },
@@ -343,55 +344,55 @@ function ForumView(props) {
             false,
             {
               fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-              lineNumber: 236,
+              lineNumber: 237,
               columnNumber: 29
             },
             this
           )
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 224,
+          lineNumber: 225,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV("label", { className: "hf-sort", children: [
           /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: t("sortby") }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 243,
+            lineNumber: 244,
             columnNumber: 25
           }, this),
           /* @__PURE__ */ jsxDEV(Icon, { name: "sort", size: 16 }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 244,
+            lineNumber: 245,
             columnNumber: 25
           }, this),
           /* @__PURE__ */ jsxDEV("select", { value: sort, onChange: (e) => setSort(e.target.value), children: SORTS.map((s) => /* @__PURE__ */ jsxDEV("option", { value: s, children: t(`sort_${s}`) }, s, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 246,
+            lineNumber: 247,
             columnNumber: 47
           }, this)) }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 245,
+            lineNumber: 246,
             columnNumber: 25
           }, this)
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 242,
+          lineNumber: 243,
           columnNumber: 21
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 223,
+        lineNumber: 224,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-      lineNumber: 205,
+      lineNumber: 206,
       columnNumber: 13
     }, this),
     (props.populartags.length > 0 || tag) && /* @__PURE__ */ jsxDEV("div", { className: "hf-tagbar", "aria-label": t("populartags"), children: [
       /* @__PURE__ */ jsxDEV(Icon, { name: "tag", size: 15, className: "hf-tagbar__icon" }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 254,
+        lineNumber: 255,
         columnNumber: 21
       }, this),
       tag && !tagSuggestions.includes(tag) && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "hf-tag is-active", "aria-pressed": "true", onClick: () => setTag(""), children: [
@@ -400,12 +401,12 @@ function ForumView(props) {
         " ",
         /* @__PURE__ */ jsxDEV(Icon, { name: "x", size: 12 }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 257,
+          lineNumber: 258,
           columnNumber: 36
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 256,
+        lineNumber: 257,
         columnNumber: 25
       }, this),
       props.populartags.map((p) => /* @__PURE__ */ jsxDEV(
@@ -421,12 +422,12 @@ function ForumView(props) {
             " ",
             /* @__PURE__ */ jsxDEV("span", { className: "hf-tag__count", children: p.count }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-              lineNumber: 268,
+              lineNumber: 269,
               columnNumber: 39
             }, this),
             tag === p.name && /* @__PURE__ */ jsxDEV(Icon, { name: "x", size: 12 }, void 0, false, {
               fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-              lineNumber: 269,
+              lineNumber: 270,
               columnNumber: 48
             }, this)
           ]
@@ -435,85 +436,85 @@ function ForumView(props) {
         true,
         {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 261,
+          lineNumber: 262,
           columnNumber: 25
         },
         this
       ))
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-      lineNumber: 253,
+      lineNumber: 254,
       columnNumber: 17
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "hf-listhead", "aria-live": "polite", children: [
       /* @__PURE__ */ jsxDEV("span", { children: hasQuery ? t.plural(total, "resultsone", "resultsmany", "resultsnone") : t.plural(total, "stat_discussion_n", "stat_discussions_n") }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 276,
+        lineNumber: 277,
         columnNumber: 17
       }, this),
       counts.unread > 0 && currentuser && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-link btn-sm hf-markread", onClick: onMarkAllRead, children: [
         /* @__PURE__ */ jsxDEV(Icon, { name: "checkcircle", size: 14 }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 281,
+          lineNumber: 282,
           columnNumber: 25
         }, this),
         " ",
         t("markallread")
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 280,
+        lineNumber: 281,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-      lineNumber: 275,
+      lineNumber: 276,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: `hf-list ${loading ? "is-loading" : ""}`, "aria-busy": loading, children: [
       loading && discussions.length === 0 && [0, 1, 2].map((i) => /* @__PURE__ */ jsxDEV(DiscussionCardSkeleton, {}, i, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 287,
+        lineNumber: 288,
         columnNumber: 78
       }, this)),
       discussions.map((d) => /* @__PURE__ */ jsxDEV(DiscussionCard, { discussion: d, activeTag: tag, onTag: setTag }, d.id, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 289,
+        lineNumber: 290,
         columnNumber: 21
       }, this)),
       !loading && discussions.length === 0 && /* @__PURE__ */ jsxDEV("div", { className: "hf-empty", children: [
         /* @__PURE__ */ jsxDEV("div", { className: "hf-empty__art", "aria-hidden": "true", children: /* @__PURE__ */ jsxDEV("svg", { viewBox: "0 0 120 104", width: "120", height: "104", children: [
           /* @__PURE__ */ jsxDEV("path", { className: "hf-hex hf-hex--a", d: "M30 4l26 15v30L30 64 4 49V19z" }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 295,
+            lineNumber: 296,
             columnNumber: 33
           }, this),
           /* @__PURE__ */ jsxDEV("path", { className: "hf-hex hf-hex--b", d: "M90 4l26 15v30L90 64 64 49V19z" }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 296,
+            lineNumber: 297,
             columnNumber: 33
           }, this),
           /* @__PURE__ */ jsxDEV("path", { className: "hf-hex hf-hex--c", d: "M60 40l26 15v30L60 100 34 85V55z" }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 297,
+            lineNumber: 298,
             columnNumber: 33
           }, this)
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 294,
+          lineNumber: 295,
           columnNumber: 29
         }, this) }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 293,
+          lineNumber: 294,
           columnNumber: 25
         }, this),
         /* @__PURE__ */ jsxDEV("h3", { className: "hf-empty__title", children: hasQuery ? t("emptyresults") : t("emptydiscussions") }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 300,
+          lineNumber: 301,
           columnNumber: 25
         }, this),
         /* @__PURE__ */ jsxDEV("p", { className: "hf-empty__text", children: hasQuery ? t("emptyresults_help") : t("emptydiscussions_help") }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 301,
+          lineNumber: 302,
           columnNumber: 25
         }, this),
         hasQuery ? /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-outline-secondary", onClick: () => {
@@ -522,50 +523,50 @@ function ForumView(props) {
           setTag("");
         }, children: t("resetfilters") }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 303,
+          lineNumber: 304,
           columnNumber: 29
         }, this) : caps.canstart && !composing && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-primary", onClick: () => setComposing(true), children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "plus", size: 16 }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-            lineNumber: 310,
+            lineNumber: 311,
             columnNumber: 33
           }, this),
           " ",
           t("startfirst")
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-          lineNumber: 309,
+          lineNumber: 310,
           columnNumber: 29
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 292,
+        lineNumber: 293,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-      lineNumber: 286,
+      lineNumber: 287,
       columnNumber: 13
     }, this),
     remaining > 0 && /* @__PURE__ */ jsxDEV("div", { className: "hf-more", children: /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-outline-secondary", onClick: loadMore, disabled: loadingMore, children: [
       loadingMore && /* @__PURE__ */ jsxDEV("span", { className: "spinner-border spinner-border-sm me-2", "aria-hidden": "true" }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-        lineNumber: 320,
+        lineNumber: 321,
         columnNumber: 41
       }, this),
       t("loadmore", remaining)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-      lineNumber: 319,
+      lineNumber: 320,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-      lineNumber: 318,
+      lineNumber: 319,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {
     fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-    lineNumber: 156,
+    lineNumber: 157,
     columnNumber: 9
   }, this);
 }
@@ -573,11 +574,11 @@ __name(ForumView, "ForumView");
 function Forum(props) {
   return /* @__PURE__ */ jsxDEV(StringsProvider, { strings: props.strings, children: /* @__PURE__ */ jsxDEV(ForumView, { ...props }, void 0, false, {
     fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-    lineNumber: 332,
+    lineNumber: 333,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/mod/hiveforum/js/esm/src/Forum.tsx",
-    lineNumber: 331,
+    lineNumber: 332,
     columnNumber: 9
   }, this);
 }

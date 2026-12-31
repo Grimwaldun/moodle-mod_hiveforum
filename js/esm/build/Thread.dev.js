@@ -9,6 +9,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  *
  * @module     mod_hiveforum/Thread
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -194,18 +195,18 @@ function ThreadView(props) {
       false,
       {
         fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-        lineNumber: 224,
+        lineNumber: 225,
         columnNumber: 17
       },
       this
     ),
     root && /* @__PURE__ */ jsxDEV("ol", { className: "hf-thread__list hf-thread__list--opening", children: /* @__PURE__ */ jsxDEV(PostItem, { post: root, variant: "opening" }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 235,
+      lineNumber: 236,
       columnNumber: 25
     }, this) }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 234,
+      lineNumber: 235,
       columnNumber: 21
     }, this),
     accepted && /* @__PURE__ */ jsxDEV("a", { className: "hf-answer", href: `#p${accepted.id}`, onClick: (e) => {
@@ -214,59 +215,59 @@ function ThreadView(props) {
     }, children: [
       /* @__PURE__ */ jsxDEV("span", { className: "hf-answer__icon", children: /* @__PURE__ */ jsxDEV(Icon, { name: "checkcircle", size: 20 }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-        lineNumber: 244,
+        lineNumber: 245,
         columnNumber: 59
       }, this) }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-        lineNumber: 244,
+        lineNumber: 245,
         columnNumber: 25
       }, this),
       /* @__PURE__ */ jsxDEV("span", { className: "hf-answer__body", children: [
         /* @__PURE__ */ jsxDEV("strong", { children: t("acceptedanswerby", accepted.author.fullname) }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-          lineNumber: 246,
+          lineNumber: 247,
           columnNumber: 29
         }, this),
         /* @__PURE__ */ jsxDEV("span", { className: "hf-answer__excerpt", children: acceptedExcerpt }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-          lineNumber: 247,
+          lineNumber: 248,
           columnNumber: 29
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-        lineNumber: 245,
+        lineNumber: 246,
         columnNumber: 25
       }, this),
       /* @__PURE__ */ jsxDEV(Icon, { name: "arrowdown", size: 16 }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-        lineNumber: 251,
+        lineNumber: 252,
         columnNumber: 25
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 240,
+      lineNumber: 241,
       columnNumber: 21
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "hf-thread__repliesheading", children: /* @__PURE__ */ jsxDEV("h3", { children: t.plural(replycount, "onereply", "repliescount", "noreplies") }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 256,
+      lineNumber: 257,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 255,
+      lineNumber: 256,
       columnNumber: 17
     }, this),
     replies.length > 0 ? /* @__PURE__ */ jsxDEV("ol", { className: "hf-thread__list", children: replies.map((node) => /* @__PURE__ */ jsxDEV(PostItem, { post: node.post, node }, node.post.id, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 261,
+      lineNumber: 262,
       columnNumber: 48
     }, this)) }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 260,
+      lineNumber: 261,
       columnNumber: 21
     }, this) : /* @__PURE__ */ jsxDEV("p", { className: "hf-thread__empty", children: t("noreplies_help") }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 264,
+      lineNumber: 265,
       columnNumber: 21
     }, this),
     discussion.canreply && root && /* @__PURE__ */ jsxDEV("section", { className: "hf-thread__composer", "aria-label": t("addreply"), children: /* @__PURE__ */ jsxDEV(
@@ -285,29 +286,29 @@ function ThreadView(props) {
       false,
       {
         fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-        lineNumber: 269,
+        lineNumber: 270,
         columnNumber: 25
       },
       this
     ) }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 268,
+      lineNumber: 269,
       columnNumber: 21
     }, this),
     incoming && /* @__PURE__ */ jsxDEV("div", { className: "hf-incoming", role: "status", children: /* @__PURE__ */ jsxDEV("button", { type: "button", className: "hf-incoming__btn", onClick: showIncoming, children: [
       /* @__PURE__ */ jsxDEV(Icon, { name: "arrowdown", size: 16 }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-        lineNumber: 285,
+        lineNumber: 286,
         columnNumber: 29
       }, this),
       t.plural(incoming.count, "newreplyone", "newreplymany")
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 284,
+      lineNumber: 285,
       columnNumber: 25
     }, this) }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-      lineNumber: 283,
+      lineNumber: 284,
       columnNumber: 21
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -325,18 +326,18 @@ function ThreadView(props) {
       false,
       {
         fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-        lineNumber: 291,
+        lineNumber: 292,
         columnNumber: 17
       },
       this
     )
   ] }, void 0, true, {
     fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-    lineNumber: 223,
+    lineNumber: 224,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-    lineNumber: 222,
+    lineNumber: 223,
     columnNumber: 9
   }, this);
 }
@@ -344,11 +345,11 @@ __name(ThreadView, "ThreadView");
 function Thread(props) {
   return /* @__PURE__ */ jsxDEV(StringsProvider, { strings: props.strings, children: /* @__PURE__ */ jsxDEV(ThreadView, { ...props }, void 0, false, {
     fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-    lineNumber: 308,
+    lineNumber: 309,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/mod/hiveforum/js/esm/src/Thread.tsx",
-    lineNumber: 307,
+    lineNumber: 308,
     columnNumber: 9
   }, this);
 }
