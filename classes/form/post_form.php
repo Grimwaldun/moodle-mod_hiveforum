@@ -16,6 +16,10 @@
 
 namespace mod_hiveforum\form;
 
+use mod_hiveforum\local\antispam;
+use mod_hiveforum\local\content;
+use mod_hiveforum\local\mentions;
+
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
@@ -28,6 +32,8 @@ require_once($CFG->libdir . '/formslib.php');
  *  - withtitle: show the title (new discussion, or editing an opening post)
  *  - allowtags: show the tags field
  *  - editoroptions: editor options
+ *  - forum: the forum
+ *  - previous: current message when editing, otherwise an empty string
  *
  * @package    mod_hiveforum
  * @author     Grimwaldun <crymson.dev@gmail.com>
@@ -47,6 +53,9 @@ class post_form extends \moodleform {
         $mform->setType('hiveforum', PARAM_INT);
         $mform->addElement('hidden', 'edit');
         $mform->setType('edit', PARAM_INT);
+        // Set when the text comes from the quick editor: its draft is removed once the discussion is published.
+        $mform->addElement('hidden', 'fromdraft', 0);
+        $mform->setType('fromdraft', PARAM_BOOL);
 
         if ($withtitle) {
             $mform->addElement('text', 'name', get_string('discussiontitle', 'hiveforum'), ['size' => 60]);
@@ -98,6 +107,7 @@ class post_form extends \moodleform {
      * @return array
      */
     public function validation($data, $files) {
+        global $USER;
         $errors = parent::validation($data, $files);
         if (isset($data['name']) && trim($data['name']) === '') {
             $errors['name'] = get_string('errornameempty', 'hiveforum');
@@ -105,6 +115,22 @@ class post_form extends \moodleform {
         $text = $data['message_editor']['text'] ?? '';
         if (trim(html_to_text($text, 0, false)) === '' && !preg_match('/<img\b/i', $text)) {
             $errors['message_editor'] = get_string('errormessageempty', 'hiveforum');
+        } else {
+            // Shown in the form, so that the text is not lost.
+            ['forum' => $forum, 'previous' => $previous] = $this->_customdata;
+            // Mentions are longer in the editor (links) than once saved.
+            $error = antispam::get_length_error($forum, (int) $USER->id, mentions::from_editor($text), $previous);
+            if ($error === '' && $this->_customdata['mode'] === 'new') {
+                $error = antispam::get_rate_error($forum, (int) $USER->id);
+            }
+            if ($error === '') {
+                $format = (int) ($data['message_editor']['format'] ?? FORMAT_HTML);
+                $identifier = content::get_error(mentions::from_editor($text), $format, $forum->context);
+                $error = $identifier === '' ? '' : get_string($identifier, 'hiveforum', content::MAX_DEPTH);
+            }
+            if ($error !== '') {
+                $errors['message_editor'] = $error;
+            }
         }
         return $errors;
     }

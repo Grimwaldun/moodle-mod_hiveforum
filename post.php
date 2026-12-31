@@ -19,7 +19,7 @@
  *
  * Day to day posting happens inline in the React UI through web services;
  * this page handles:
- *  - ?hiveforum=ID   start a discussion with the full editor
+ *  - ?hiveforum=ID   start a discussion with the full editor (POST prefill=1&prefill...: text of the quick editor)
  *  - ?edit=POSTID    edit a post with the full editor (any format)
  *  - POST discussion=ID&message=...  reply without JavaScript
  *
@@ -32,8 +32,10 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/formslib.php');
 
+use mod_hiveforum\local\antispam;
 use mod_hiveforum\local\api;
 use mod_hiveforum\local\forum;
+use mod_hiveforum\local\mentions;
 
 $hiveforumid = optional_param('hiveforum', 0, PARAM_INT);
 $editid = optional_param('edit', 0, PARAM_INT);
@@ -48,6 +50,7 @@ if ($discussionid) {
     $forum->require($forum->can_reply_to($discussion), 'reply');
 
     $message = required_param('message', PARAM_RAW);
+    antispam::require_new_post($forum, (int) $USER->id, $message);
     $post = api::add_post(
         $forum,
         $discussion,
@@ -104,6 +107,8 @@ $mform = new \mod_hiveforum\form\post_form(null, [
     'withtitle' => $isfirst,
     'allowtags' => !empty($forum->instance->allowtags),
     'editoroptions' => $editoroptions,
+    'forum' => $forum,
+    'previous' => $post->message ?? '',
     'posttypes' => $post ? [] : $forum->get_allowed_post_types(),
     'groups' => !$post && $forum->get_groupmode() !== NOGROUPS ? $forum->get_post_targets() : [],
 ]);
@@ -114,7 +119,9 @@ $data->hiveforum = $forum->instance->id;
 $data->edit = $post->id ?? 0;
 if ($post) {
     $data->id = $post->id;
-    $data->message = $post->message;
+    $data->message = (int) $post->messageformat === (int) FORMAT_HTML
+        ? mentions::to_editor($post->message, (int) $forum->course->id)
+        : $post->message;
     $data->messageformat = $post->messageformat;
     if ($isfirst) {
         $data->name = $discussion->name;
@@ -127,6 +134,26 @@ if ($post) {
     $data->groupid = array_key_exists($active, $targets) ? $active : (int) array_key_first($targets);
     $data->message = '';
     $data->messageformat = editors_get_preferred_format();
+    if (optional_param('prefill', 0, PARAM_BOOL) && confirm_sesskey()) {
+        // Text already typed in the quick editor (markdown).
+        $data->fromdraft = 1;
+        $data->name = optional_param('prefillname', '', PARAM_TEXT);
+        $data->tags = optional_param('prefilltags', '', PARAM_TEXT);
+        $data->isquestion = optional_param('prefillquestion', 0, PARAM_BOOL);
+        $groupid = optional_param('prefillgroup', $data->groupid, PARAM_INT);
+        $data->groupid = array_key_exists($groupid, $targets) ? $groupid : $data->groupid;
+        $data->message = optional_param('prefillmessage', '', PARAM_RAW);
+        if ((int) $data->messageformat === (int) FORMAT_HTML) {
+            $data->message = mentions::format(
+                $data->message,
+                (int) FORMAT_MARKDOWN,
+                (int) $forum->course->id,
+                ['context' => $context, 'filter' => false]
+            );
+        } else {
+            $data->messageformat = FORMAT_MARKDOWN;
+        }
+    }
 }
 $data = file_prepare_standard_editor($data, 'message', $editoroptions, $context, 'mod_hiveforum', 'post', $data->id);
 $mform->set_data($data);
@@ -149,7 +176,10 @@ if ($formdata = $mform->get_data()) {
             'post',
             $post->id
         );
-        api::update_post($forum, $discussion, $post, $formdata->message, (int) $formdata->messageformat);
+        $message = (int) $formdata->messageformat === (int) FORMAT_HTML
+            ? mentions::from_editor($formdata->message)
+            : $formdata->message;
+        api::update_post($forum, $discussion, $post, $message, (int) $formdata->messageformat);
         if ($isfirst && isset($formdata->name)) {
             api::update_discussion($forum, $discussion, $formdata->name, isset($formdata->tags) ? $tags : null);
         }
@@ -163,7 +193,7 @@ if ($formdata = $mform->get_data()) {
         $forum,
         (int) $USER->id,
         $formdata->name,
-        $editor['text'],
+        (int) $editor['format'] === (int) FORMAT_HTML ? mentions::from_editor($editor['text']) : $editor['text'],
         (int) $editor['format'],
         $isquestion,
         $tags,
@@ -171,6 +201,9 @@ if ($formdata = $mform->get_data()) {
         $editoroptions,
         isset($formdata->groupid) ? (int) $formdata->groupid : (int) $data->groupid
     );
+    if (!empty($formdata->fromdraft)) {
+        $SESSION->mod_hiveforum_cleardraft = $forum->get_cmid();
+    }
     redirect(new moodle_url('/mod/hiveforum/discuss.php', ['d' => $newdiscussion->id]));
 }
 

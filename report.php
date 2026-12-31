@@ -98,51 +98,9 @@ uasort($rows, function (array $a, array $b) use ($sorts): int {
 if (!$table->is_downloading()) {
     echo $OUTPUT->header();
     echo $OUTPUT->heading(get_string('engagementreport', 'hiveforum'));
-    if ($groupmenu) {
-        echo html_writer::div($groupmenu, 'mb-2');
-    }
-
-    // Period selector.
-    $periods = [];
-    foreach (report::PERIODS as $period) {
-        $periods[$period] = $period ? get_string('lastndays', 'hiveforum', $period) : get_string('alltime', 'hiveforum');
-    }
-    $select = new single_select(new moodle_url($url, ['period' => null]), 'period', $periods, $days, null);
-    $select->set_label(get_string('period', 'hiveforum'));
-    echo html_writer::div($OUTPUT->render($select), 'mb-3');
-
-    // Key figures.
-    $summary = $report->get_summary($rows);
-    $tiles = [
-        [$summary['discussions'], get_string('report_discussions', 'hiveforum')],
-        [$summary['replies'], get_string('report_replies', 'hiveforum')],
-        [$summary['active'] . ' / ' . $summary['participants'], get_string('report_active', 'hiveforum')],
-        [
-            $summary['questions'] ? $summary['resolved'] . ' / ' . $summary['questions'] : '–',
-            get_string('report_resolved', 'hiveforum'),
-        ],
-        [$summary['reactions'], get_string('report_reactionsgiven', 'hiveforum')],
-    ];
-    echo html_writer::start_div('hf-report-tiles');
-    foreach ($tiles as [$value, $label]) {
-        echo html_writer::div(
-            html_writer::span($value, 'hf-report-tile__value') . html_writer::span($label, 'hf-report-tile__label'),
-            'hf-report-tile'
-        );
-    }
-    echo html_writer::end_div();
-
-    // Weekly activity.
-    $weekly = $report->get_weekly_activity(array_keys($rows));
-    $chart = new \core\chart_bar();
-    $chart->set_title(get_string('report_weekly', 'hiveforum'));
-    $series = new \core\chart_series(get_string('report_posts', 'hiveforum'), array_values($weekly));
-    $series->set_color('#e3a008');
-    $chart->add_series($series);
-    $chart->set_labels(array_map(fn($t) => userdate($t, get_string('strftimedateshort', 'langconfig')), array_keys($weekly)));
-    $chart->set_legend_options(['display' => false]);
-    echo html_writer::div($OUTPUT->render($chart), 'hf-report-chart mb-4');
-
+    echo $PAGE->get_renderer('mod_hiveforum')->render(
+        new \mod_hiveforum\output\report_header($report, $rows, $url, $days, $groupmenu)
+    );
     echo $OUTPUT->heading(get_string('report_participants', 'hiveforum'), 3);
 }
 

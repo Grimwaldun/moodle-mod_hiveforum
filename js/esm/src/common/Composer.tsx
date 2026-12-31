@@ -19,16 +19,19 @@
  *
  * @module     mod_hiveforum/common/Composer
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import {useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode} from 'react';
 import config from '@moodle/lms/core/config';
 import Icon, {type IconName} from '@moodle/lms/mod_hiveforum/common/Icon';
+import {focusLost} from '@moodle/lms/mod_hiveforum/common/focus';
 import {useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
 import {
-    displayToTokens, tokensToDisplay, useMentions, type MentionMap, type MentionSource,
+    addPerson, displayToTokens, tokensToDisplay, useMentions, type MentionMap, type MentionSource,
 } from '@moodle/lms/mod_hiveforum/common/Mentions';
+import {expectedMessage} from '@moodle/lms/mod_hiveforum/common/notify';
 import UserAvatar from '@moodle/lms/mod_hiveforum/common/UserAvatar';
 import type {User} from '@moodle/lms/mod_hiveforum/common/types';
 
@@ -36,7 +39,7 @@ import type {User} from '@moodle/lms/mod_hiveforum/common/types';
 const storageKey = (key: string): string => `mod_hiveforum/draft/user${config.userId}/${key}`;
 
 /** Per-user draft storage; browser storage may be unavailable, so every access is guarded. */
-const drafts = {
+export const drafts = {
     get(key: string): string {
         try {
             // Drafts saved before 0.3.5 have no owner: drop them.
@@ -59,6 +62,15 @@ const drafts = {
     },
 };
 
+/** Key of what goes with the message of a new discussion: title, type, group and tags. */
+export const headingKey = (draftKey: string): string => `${draftKey}/heading`;
+
+/** Forget a draft that was published in another way. */
+export const clearDraft = (key: string): void => {
+    drafts.set(key, '');
+    drafts.set(headingKey(key), '');
+};
+
 interface Format {
     icon: IconName;
     label: string;
@@ -79,8 +91,10 @@ interface ComposerProps {
     autoFocus?: boolean;
     user?: User | null;
     compact?: boolean;
-    /** Extra controls rendered left of the submit button. */
-    extra?: ReactNode;
+    /** Extra controls rendered left of the submit button; they can read the current message. */
+    extra?: (getMessage: () => string) => ReactNode;
+    /** Told whether the text differs from the initial one (false again when the composer closes). */
+    onDirtyChange?: (dirty: boolean) => void;
     /** Accessible label of the textarea. */
     label: string;
     /** Enables @mentions (people who can see this discussion). */
@@ -89,7 +103,7 @@ interface ComposerProps {
 
 export default function Composer({
     draftKey, initialValue = '', placeholder, submitLabel, onSubmit, onCancel, autoFocus = false, user,
-    compact = false, extra, label, mentions,
+    compact = false, extra, label, mentions, onDirtyChange,
 }: ComposerProps) {
     const t = useStrings();
     const id = useId();
@@ -99,10 +113,11 @@ export default function Composer({
     const [value, setValue] = useState(initial.text);
     const knownRef = useRef<MentionMap>(initial.known);
     const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const errorId = useId();
+    const failedRef = useRef(false);
     const [focused, setFocused] = useState(autoFocus);
-    const onMention = useCallback((name: string, userid: number) => {
-        knownRef.current.set(name, userid);
-    }, []);
+    const onMention = useCallback((name: string, userid: number) => addPerson(knownRef.current, name, userid), []);
     const mention = useMentions({source: mentions, textareaRef, value, setValue, onMention});
 
     const formats: Format[] = [
@@ -137,6 +152,12 @@ export default function Composer({
             drafts.set(draftKey, displayToTokens(value, knownRef.current));
         }
     }, [draftKey, value]);
+
+    const dirty = value !== initial.text;
+    useEffect(() => {
+        onDirtyChange?.(dirty);
+        return () => onDirtyChange?.(false);
+    }, [dirty, onDirtyChange]);
 
     const applyFormat = useCallback((format: Format) => {
         const el = textareaRef.current;
@@ -173,6 +194,7 @@ export default function Composer({
             return;
         }
         setBusy(true);
+        setError('');
         try {
             await onSubmit(displayToTokens(value, knownRef.current));
             setValue('');
@@ -180,12 +202,24 @@ export default function Composer({
             if (draftKey) {
                 drafts.set(draftKey, '');
             }
-        } catch {
-            // The caller reports the error; keep the text so nothing is lost.
+        } catch (e) {
+            // The caller reports unexpected errors; keep the text so nothing is lost.
+            setError(expectedMessage(e));
+            failedRef.current = true;
         } finally {
             setBusy(false);
         }
     }, [value, busy, onSubmit, draftKey]);
+
+    // The textarea is disabled while sending: give it the focus back once a failure has enabled it again.
+    useEffect(() => {
+        if (!busy && failedRef.current) {
+            failedRef.current = false;
+            if (focusLost()) {
+                textareaRef.current?.focus();
+            }
+        }
+    }, [busy]);
 
     const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
         if (mention.onKeyDown(e)) {
@@ -218,17 +252,21 @@ export default function Composer({
                     value={value}
                     placeholder={placeholder}
                     rows={compact && !expanded ? 1 : 3}
-                    onChange={(e) => setValue(e.target.value)}
+                    onChange={(e) => {
+                        setValue(e.target.value);
+                        setError('');
+                    }}
                     onKeyDown={onKeyDown}
                     onSelect={mention.detect}
                     onFocus={() => setFocused(true)}
                     onBlur={() => setFocused(false)}
+                    aria-describedby={error ? errorId : undefined}
                     aria-autocomplete={mention.enabled ? 'list' : undefined}
                     aria-controls={mention.open ? mention.listId : undefined}
-                    aria-expanded={mention.enabled ? mention.open : undefined}
                     aria-activedescendant={mention.activeId}
                     disabled={busy}
                 />
+                {error && <p id={errorId} className="hf-composer__error" role="alert">{error}</p>}
                 {expanded && (
                     <div className="hf-composer__bar">
                         <div className="hf-composer__tools" role="toolbar" aria-label={t('formatting')}>
@@ -260,7 +298,7 @@ export default function Composer({
                             <span className="hf-composer__hint">{t('markdownhint')}</span>
                         </div>
                         <div className="hf-composer__actions">
-                            {extra}
+                            {extra?.(() => displayToTokens(value, knownRef.current))}
                             {onCancel && (
                                 <button type="button" className="btn btn-link btn-sm" onClick={onCancel} disabled={busy}>
                                     {t('cancel')}

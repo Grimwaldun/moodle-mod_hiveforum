@@ -1,3 +1,20 @@
+/*
+ * This file is part of Moodle - http://moodle.org/
+ *
+ * Moodle is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Moodle is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 /**
  * mod_hiveforum styles.
  *
@@ -6,7 +23,10 @@
  * "honey", reserved for questions, streaks and unread markers. Its signature shape is the
  * hexagon: avatars, unread markers and the empty state.
  *
+ * @package    mod_hiveforum
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 .hf {
@@ -17,6 +37,8 @@
     --hf-sunken: var(--bs-tertiary-bg);
     --hf-line: var(--bs-border-color);
     --hf-line-soft: var(--bs-border-color-translucent);
+    /* Borders of fields and switches: at least 3:1 against the page (WCAG 1.4.11). */
+    --hf-field-line: #868e96;
     --hf-primary: var(--bs-primary);
     --hf-primary-rgb: var(--bs-primary-rgb);
     --hf-honey: #e3a008;
@@ -35,6 +57,7 @@
 }
 
 [data-bs-theme="dark"] .hf {
+    --hf-field-line: #848d95;
     --hf-raised: color-mix(in srgb, var(--bs-body-bg) 94%, #fff);
     --hf-sunken: color-mix(in srgb, var(--bs-body-bg) 88%, #fff);
     --hf-honey: #f2b53a;
@@ -165,7 +188,7 @@
 }
 
 .hf-tag__count {
-    opacity: .6;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
 }
 
@@ -247,6 +270,22 @@
 }
 
 /* ========== List page ========== */
+
+/* Some themes style generic header/footer blocks (dark page footer…): neutralise them here. */
+.hf .hf-hero,
+.hf .hf-threadhead,
+.hf .hf-post__head,
+.hf .hf-post__foot {
+    position: static;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-size: inherit;
+}
 
 .hf-hero {
     display: flex;
@@ -342,7 +381,7 @@
     margin-bottom: .75rem;
     padding: .25rem 0 .5rem;
     border: 0;
-    border-bottom: 2px solid var(--hf-line);
+    border-bottom: 2px solid var(--hf-field-line);
     background: transparent;
     color: var(--hf-ink);
     font-size: 1.375rem;
@@ -488,7 +527,7 @@
     width: 17rem;
     height: 2.375rem;
     padding: 0 2rem 0 2.25rem;
-    border: 1px solid var(--hf-line);
+    border: 1px solid var(--hf-field-line);
     border-radius: 999px;
     background: var(--hf-surface);
     color: var(--hf-ink);
@@ -534,14 +573,19 @@
 
 .hf-sort select {
     height: 2.375rem;
-    padding: 0 .9rem 0 2.1rem;
-    border: 1px solid var(--hf-line);
+    padding: 0 2rem 0 2.1rem;
+    border: 1px solid var(--hf-field-line);
     border-radius: 999px;
     background: var(--hf-surface);
     color: var(--hf-ink);
     font-size: .9375rem;
     appearance: none;
     cursor: pointer;
+}
+
+.hf-sort .hf-sort__arrow {
+    right: .75rem;
+    left: auto;
 }
 
 .hf-tagbar {
@@ -867,6 +911,13 @@
     align-items: flex-start;
 }
 
+.hf-composer__error {
+    margin: 0;
+    padding: .25rem .9rem;
+    color: var(--bs-danger-text-emphasis);
+    font-size: .875rem;
+}
+
 .hf-composer__avatar {
     padding-top: .2rem;
 }
@@ -875,7 +926,7 @@
     position: relative;
     flex: 1;
     min-width: 0;
-    border: 1px solid var(--hf-line);
+    border: 1px solid var(--hf-field-line);
     border-radius: var(--hf-radius);
     background: var(--hf-surface);
     transition: border-color .15s, box-shadow .15s;
@@ -956,7 +1007,7 @@
     gap: .35rem;
     margin-bottom: .9rem;
     padding: .35rem .6rem;
-    border: 1px dashed var(--hf-line);
+    border: 1px dashed var(--hf-field-line);
     border-radius: var(--hf-radius-sm);
 }
 
@@ -1020,7 +1071,7 @@
 
 @media (min-width: 1067px) {
     .hf-threadhead__title {
-        font-size: 2rem;
+        font-size: 2.25rem;
     }
 }
 
@@ -1127,6 +1178,13 @@
     padding-left: 1.1rem;
 }
 
+/* Beyond the maximum depth, replies are not indented any further. */
+.hf .hf-thread__item .hf-thread__item .hf-thread__children.is-flat {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+}
+
 .hf-post {
     position: relative;
     padding: 1rem 0 .5rem;
@@ -1201,6 +1259,14 @@
     text-decoration: none;
 }
 
+/* Targets of at least 24px (WCAG 2.5.8). */
+.hf-post__author,
+.hf-post__permalink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+}
+
 .hf-post__permalink:hover {
     color: var(--hf-ink);
     text-decoration: underline;
@@ -1258,6 +1324,56 @@
     background: none;
 }
 
+/* The code highlighting filter brings light colours of its own: follow the colour mode instead. */
+.hf .hf-post__message pre,
+.hf .hf-post__message pre[class*="language-"],
+.hf .hf-post__message pre code[class*="language-"] {
+    color: var(--hf-ink);
+    text-shadow: none;
+}
+
+.hf .hf-post__message pre[class*="language-"] {
+    background: var(--hf-sunken);
+}
+
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token {
+    background: none;
+}
+
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token:is(.prism-comment, .prism-prolog, .prism-doctype, .prism-cdata) {
+    color: #9aa7b4;
+}
+
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token.prism-punctuation {
+    color: #c9d1d9;
+}
+
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token:is(.prism-property, .prism-tag, .prism-boolean, .prism-number),
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token:is(.prism-constant, .prism-symbol, .prism-deleted) {
+    color: #ff9dc6;
+}
+
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token:is(.prism-selector, .prism-attr-name, .prism-string),
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token:is(.prism-char, .prism-builtin, .prism-inserted) {
+    color: #a8d67a;
+}
+
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token:is(.prism-operator, .prism-entity, .prism-url) {
+    color: #e3bc8a;
+}
+
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token:is(.prism-atrule, .prism-attr-value, .prism-keyword) {
+    color: #79c0ff;
+}
+
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token:is(.prism-function, .prism-class-name) {
+    color: #ff8fa3;
+}
+
+[data-bs-theme="dark"] .hf .hf-post__message .prism-token:is(.prism-regex, .prism-important, .prism-variable) {
+    color: #ffb454;
+}
+
 .hf-post__message blockquote {
     margin: .75rem 0;
     padding: .2rem 0 .2rem 1rem;
@@ -1289,13 +1405,6 @@
 
 .hf-post__tools {
     display: inline-flex;
-    opacity: .55;
-    transition: opacity .15s;
-}
-
-.hf-post:hover .hf-post__tools,
-.hf-post:focus-within .hf-post__tools {
-    opacity: 1;
 }
 
 .hf-action {
@@ -1567,7 +1676,7 @@
 
 .hf-target select {
     padding: .2rem .6rem;
-    border: 1px solid var(--hf-line);
+    border: 1px solid var(--hf-field-line);
     border-radius: var(--hf-radius-sm);
     background: var(--hf-surface);
     color: var(--hf-ink);
@@ -1647,7 +1756,7 @@
     height: 1.4rem;
     margin-top: .1rem;
     border-radius: 999px;
-    background: var(--hf-line);
+    background: var(--hf-field-line);
     transition: background-color .15s;
 }
 
@@ -1832,10 +1941,27 @@
         width: 100%;
     }
 
+    .hf-hero__actions {
+        position: relative;
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    /* The panel is positioned against the action bar, so that it stays on the screen. */
+    .hf-notifmenu {
+        position: static;
+    }
+
+    .hf-notifmenu__panel {
+        right: auto;
+        left: 0;
+        width: 100%;
+    }
+
     .hf-tabs {
         flex-wrap: nowrap;
-        margin: 0 -1rem;
-        padding: 0 1rem;
+        margin: 0;
+        padding: 0;
         overflow-x: auto;
         scrollbar-width: none;
     }
@@ -1879,10 +2005,6 @@
 
     .hf-post--opening {
         padding: 1rem;
-    }
-
-    .hf-post__tools {
-        opacity: 1;
     }
 }
 

@@ -6,6 +6,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  *
  * @module     mod_hiveforum/common/UserAvatar
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { Avatar } from "@moodlehq/design-system";
@@ -26,13 +27,13 @@ function UserAvatar({ user, size = "md", decorative = false }) {
     false,
     {
       fileName: "public/mod/hiveforum/js/esm/src/common/UserAvatar.tsx",
-      lineNumber: 45,
+      lineNumber: 46,
       columnNumber: 13
     },
     this
   ) }, void 0, false, {
     fileName: "public/mod/hiveforum/js/esm/src/common/UserAvatar.tsx",
-    lineNumber: 44,
+    lineNumber: 45,
     columnNumber: 9
   }, this);
 }
@@ -46,17 +47,17 @@ function AvatarStack({ users, max = 4 }) {
   return /* @__PURE__ */ jsxDEV("span", { className: "hf-avatar-stack", title: users.map((u) => u.fullname).join(", "), children: [
     /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: t("participantsnames", users.map((u) => u.fullname).join(", ")) }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/common/UserAvatar.tsx",
-      lineNumber: 66,
+      lineNumber: 67,
       columnNumber: 13
     }, this),
     shown.map((user) => /* @__PURE__ */ jsxDEV(UserAvatar, { user, size: "md", decorative: true }, user.id, false, {
       fileName: "public/mod/hiveforum/js/esm/src/common/UserAvatar.tsx",
-      lineNumber: 67,
+      lineNumber: 68,
       columnNumber: 34
     }, this))
   ] }, void 0, true, {
     fileName: "public/mod/hiveforum/js/esm/src/common/UserAvatar.tsx",
-    lineNumber: 65,
+    lineNumber: 66,
     columnNumber: 9
   }, this);
 }
@@ -70,22 +71,22 @@ function StreakChip({ weeks, large = false }) {
   return /* @__PURE__ */ jsxDEV("span", { className: `hf-streak ${large ? "hf-streak--lg" : ""}`, title: label, children: [
     /* @__PURE__ */ jsxDEV(Icon, { name: "flame", size: large ? 16 : 13 }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/common/UserAvatar.tsx",
-      lineNumber: 83,
+      lineNumber: 84,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("span", { "aria-hidden": "true", children: weeks }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/common/UserAvatar.tsx",
-      lineNumber: 84,
+      lineNumber: 85,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: label }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/common/UserAvatar.tsx",
-      lineNumber: 85,
+      lineNumber: 86,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/mod/hiveforum/js/esm/src/common/UserAvatar.tsx",
-    lineNumber: 82,
+    lineNumber: 83,
     columnNumber: 9
   }, this);
 }

@@ -39,6 +39,12 @@ class send_digests extends \core\task\scheduled_task {
     /** @var int Maximum number of posts listed per discussion. */
     private const MAX_POSTS_PER_DISCUSSION = 5;
 
+    /** @var array<int, string> Excerpts of the posts of this run: the same for every recipient. */
+    private array $excerpts = [];
+
+    /** @var array<int, \stdClass|false> Users loaded during this run. */
+    private array $users = [];
+
     /**
      * Name.
      *
@@ -54,6 +60,7 @@ class send_digests extends \core\task\scheduled_task {
     public function execute() {
         global $DB;
 
+        $this->excerpts = $this->users = [];
         $now = \core\di::get(\core\clock::class)->time();
         $since = (int) get_config('mod_hiveforum', 'digestlastrun') ?: $now - DAYSECS;
 
@@ -90,25 +97,24 @@ class send_digests extends \core\task\scheduled_task {
             if (!$posts) {
                 continue;
             }
-            $discussionids = array_unique(array_map(fn($p) => (int) $p->discussion, $posts));
-            $discussions = $DB->get_records_list('hiveforum_discussions', 'id', $discussionids);
+            $bydiscussion = [];
+            foreach ($posts as $post) {
+                $bydiscussion[(int) $post->discussion][] = $post;
+            }
+            $discussions = $DB->get_records_list('hiveforum_discussions', 'id', array_keys($bydiscussion));
+            $followed = subscriptions::get_followed($forum, array_map('intval', array_keys($discussions)), $userids);
 
             foreach ($userids as $userid) {
-                $user = \core_user::get_user($userid);
-                if (!$user || $user->deleted || $user->suspended) {
+                if (!$followed[$userid] || !notifier::can_receive_from_forum($forum, $this->get_user($userid))) {
                     continue;
                 }
-                foreach ($discussions as $discussion) {
-                    if (
-                        !notifier::can_receive($forum, $discussion, $user)
-                            || !subscriptions::is_following($forum, (int) $discussion->id, $userid)
-                    ) {
+                foreach ($followed[$userid] as $discussionid) {
+                    if (!$forum->can_see_discussion($discussions[$discussionid], $userid)) {
                         continue;
                     }
-                    $mine = array_filter($posts, fn($p) => (int) $p->discussion === (int) $discussion->id
-                        && (int) $p->userid !== $userid);
-                    if ($mine) {
-                        $pending[$userid][] = [$forum, $discussion, array_values($mine)];
+                    $others = array_filter($bydiscussion[$discussionid], fn($p) => (int) $p->userid !== $userid);
+                    if ($others) {
+                        $pending[$userid][] = [$forum, $discussions[$discussionid], array_values($others)];
                     }
                 }
             }
@@ -116,7 +122,7 @@ class send_digests extends \core\task\scheduled_task {
 
         foreach ($pending as $userid => $items) {
             try {
-                $this->send_digest(\core_user::get_user($userid), $items);
+                $this->send_digest($this->get_user($userid), $items);
             } catch (\Throwable $e) {
                 // One failing recipient must not block the others.
                 mtrace("  Digest for user {$userid} failed: " . $e->getMessage());
@@ -128,13 +134,23 @@ class send_digests extends \core\task\scheduled_task {
     }
 
     /**
+     * User record, loaded once per run.
+     *
+     * @param int $userid
+     * @return \stdClass|false
+     */
+    private function get_user(int $userid) {
+        return $this->users[$userid] ??= \core_user::get_user($userid);
+    }
+
+    /**
      * Write and send the digest of one user, in that user's language.
      *
      * @param \stdClass $user
      * @param array $items list of [forum, discussion, posts]
      */
     private function send_digest(\stdClass $user, array $items): void {
-        global $CFG;
+        global $CFG, $OUTPUT;
 
         \core\cron::setup_user($user);
         $previouslang = force_current_language($user->lang ?: $CFG->lang);
@@ -147,8 +163,8 @@ class send_digests extends \core\task\scheduled_task {
             $html = $text = [];
             $count = 0;
             foreach ($byforum as ['forum' => $forum, 'sections' => $sections]) {
-                $name = format_string($forum->instance->name, true, ['context' => $forum->context]);
-                $html[] = '<h3>' . s($name) . '</h3>' . implode('', array_column($sections, 'html'));
+                $name = format_string($forum->instance->name, true, ['context' => $forum->context, 'escape' => false]);
+                $html[] = ['name' => $name, 'discussions' => array_column($sections, 'html')];
                 $text[] = "== $name ==\n\n" . implode("\n", array_column($sections, 'text'));
                 $count += array_sum(array_column($sections, 'count'));
             }
@@ -161,7 +177,7 @@ class send_digests extends \core\task\scheduled_task {
             $msg->subject = get_string('digestsubject', 'hiveforum', $count);
             $msg->fullmessage = implode("\n\n", $text);
             $msg->fullmessageformat = FORMAT_PLAIN;
-            $msg->fullmessagehtml = implode('', $html);
+            $msg->fullmessagehtml = $OUTPUT->render_from_template('mod_hiveforum/email_digest', ['forums' => $html]);
             $msg->smallmessage = $msg->subject;
             $msg->notification = 1;
             message_send($msg);
@@ -178,31 +194,30 @@ class send_digests extends \core\task\scheduled_task {
      * @param forum $forum
      * @param \stdClass $discussion
      * @param \stdClass[] $posts
-     * @return array{html: string, text: string, count: int}
+     * @return array{html: array, text: string, count: int} "html" is the template context of the section
      */
     private function discussion_section(forum $forum, \stdClass $discussion, array $posts): array {
-        $name = format_string($discussion->name, true, ['context' => $forum->context]);
+        $name = format_string($discussion->name, true, ['context' => $forum->context, 'escape' => false]);
         $url = (new url('/mod/hiveforum/discuss.php', ['d' => $discussion->id]))->out(false);
-        $html = '<h4><a href="' . s($url) . '">' . s($name) . '</a></h4><ul>';
+        $html = ['name' => $name, 'url' => $url, 'posts' => [], 'more' => null];
         $text = "* $name ($url)\n";
         foreach (array_slice($posts, 0, self::MAX_POSTS_PER_DISCUSSION) as $post) {
-            $author = \core_user::get_user($post->userid);
-            $excerpt = \mod_hiveforum\local\exporter::excerpt(
+            $author = $this->get_user((int) $post->userid);
+            $excerpt = $this->excerpts[$post->id] ??= \mod_hiveforum\local\exporter::excerpt(
                 $post->message,
                 (int) $post->messageformat,
                 160,
                 $forum->context
             );
             $who = $author ? fullname($author) : '';
-            $html .= '<li><strong>' . s($who) . '</strong> : ' . s($excerpt) . '</li>';
+            $html['posts'][] = ['author' => $who, 'excerpt' => $excerpt];
             $text .= "  - $who : $excerpt\n";
         }
         if (count($posts) > self::MAX_POSTS_PER_DISCUSSION) {
             $more = get_string('digestmore', 'hiveforum', count($posts) - self::MAX_POSTS_PER_DISCUSSION);
-            $html .= '<li><a href="' . s($url) . '">' . s($more) . '</a></li>';
+            $html['more'] = $more;
             $text .= "  $more\n";
         }
-        $html .= '</ul>';
         return ['html' => $html, 'text' => $text, 'count' => count($posts)];
     }
 }

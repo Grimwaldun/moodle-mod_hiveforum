@@ -19,6 +19,7 @@
  *
  * @module     mod_hiveforum/common/notify
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -48,6 +49,24 @@ export const exception = (error: unknown): void => {
     requireAsync<NotificationModule>('core/notification')
         .then((module) => module.exception(error))
         .catch(() => window.console.error(error));
+};
+
+/** Errors a user can fix: they are shown next to the editor instead of the technical dialogue. */
+const EXPECTED_ERRORS = [
+    'errortoomanyposts', 'errormessagetoolong', 'errormessagenesting', 'errormessageunreadable', 'errormessageempty',
+];
+
+/** The text of an expected web service error, empty for any other error. */
+export const expectedMessage = (error: unknown): string => {
+    const {errorcode, message} = (error ?? {}) as {errorcode?: string; message?: string};
+    return errorcode && EXPECTED_ERRORS.includes(errorcode) ? (message ?? '') : '';
+};
+
+/** Show an unexpected web service error with the standard Moodle dialogue. */
+export const unexpected = (error: unknown): void => {
+    if (!expectedMessage(error)) {
+        exception(error);
+    }
 };
 
 /** Let JavaScript filters (MathJax, media players...) process new content. */

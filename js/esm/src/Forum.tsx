@@ -23,11 +23,13 @@
  *
  * @module     mod_hiveforum/Forum
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import Icon from '@moodle/lms/mod_hiveforum/common/Icon';
+import {useReturnFocus} from '@moodle/lms/mod_hiveforum/common/focus';
 import {StringsProvider, useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
 import {exception, toast} from '@moodle/lms/mod_hiveforum/common/notify';
 import {getDiscussions, markAllRead} from '@moodle/lms/mod_hiveforum/common/repository';
@@ -52,8 +54,7 @@ const SORTS: ReadonlyArray<Sort> = ['recent', 'newest', 'popular', 'reactions', 
 
 /**
  * Keep the query string in sync with the current view.
- */
-const syncUrl = (cmid: number, filter: Filter, search: string, tag: string, sort: Sort) => {
+ */const syncUrl = (cmid: number, filter: Filter, search: string, tag: string, sort: Sort) => {
     const params = new URLSearchParams({id: String(cmid)});
     if (filter !== 'all') {
         params.set('filter', filter);
@@ -69,6 +70,17 @@ const syncUrl = (cmid: number, filter: Filter, search: string, tag: string, sort
     }
     window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
 };
+
+/** Where the user was in the list, kept in the history entry to come back to it. */
+interface ListPosition {
+    page: number;
+    scroll: number;
+}
+
+const readPosition = (): ListPosition | undefined => window.history.state?.hfList;
+
+const savePosition = (position?: ListPosition) =>
+    window.history.replaceState({...window.history.state, hfList: position}, '');
 
 function ForumView(props: ForumProps) {
     const t = useStrings();
@@ -86,8 +98,46 @@ function ForumView(props: ForumProps) {
     const [loading, setLoading] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
     const [composing, setComposing] = useState(false);
+    const [forumsubscribed, setForumsubscribed] = useState(!!props.preferences?.forumsubscribed);
     const firstRender = useRef(true);
     const requestId = useRef(0);
+    const newButtonRef = useRef<HTMLButtonElement>(null);
+    // First discussion added by "load more", which takes the focus.
+    const focusNextRef = useRef<number | null>(null);
+    useReturnFocus(composing, newButtonRef);
+
+    useEffect(() => {
+        if (focusNextRef.current !== null) {
+            document.querySelector<HTMLAnchorElement>(`#hf-d-${focusNextRef.current} a`)?.focus();
+            focusNextRef.current = null;
+        }
+    }, [discussions]);
+
+    // Back from a discussion: load the pages again and scroll to where the user was.
+    useEffect(() => {
+        const position = readPosition();
+        if (!position) {
+            return;
+        }
+        savePosition();
+        const current = requestId.current;
+        const pages = Array.from({length: position.page}, (unused, i) => getDiscussions(
+            {cmid, filter, search, tag, sort, page: i + 1, groupid: props.groupid}));
+        Promise.all(pages)
+            .then((results) => {
+                if (current !== requestId.current) {
+                    return;
+                }
+                setDiscussions((prev) => {
+                    const known = new Set(prev.map((d) => d.id));
+                    const more = results.flatMap((r) => r.discussions).filter((d) => !known.has(d.id));
+                    return [...prev, ...more];
+                });
+                setPage(position.page);
+                window.requestAnimationFrame(() => window.scrollTo(0, position.scroll));
+            })
+            .catch(exception);
+    }, []);
 
     // Debounced search.
     useEffect(() => {
@@ -120,12 +170,18 @@ function ForumView(props: ForumProps) {
 
     const loadMore = useCallback(() => {
         const next = page + 1;
+        const current = requestId.current;
         setLoadingMore(true);
         getDiscussions({cmid, filter, search, tag, sort, page: next, groupid: props.groupid})
             .then((result) => {
+                if (current !== requestId.current) {
+                    return; // The filter, search or sort changed in the meantime.
+                }
                 setDiscussions((prev) => {
                     const known = new Set(prev.map((d) => d.id));
-                    return [...prev, ...result.discussions.filter((d) => !known.has(d.id))];
+                    const more = result.discussions.filter((d) => !known.has(d.id));
+                    focusNextRef.current = more[0]?.id ?? null;
+                    return [...prev, ...more];
                 });
                 setTotal(result.total);
                 setPage(next);
@@ -154,7 +210,7 @@ function ForumView(props: ForumProps) {
 
     return (
         <div className="hf hf-forum">
-            <header className="hf-hero">
+            <div className="hf-hero">
                 <div className="hf-hero__stats">
                     <span className="hf-stat"><Icon name="layers" size={16} />
                         <strong>{stats.discussions}</strong> {t.plural(stats.discussions, 'stat_discussion', 'stat_discussions')}
@@ -179,14 +235,20 @@ function ForumView(props: ForumProps) {
                             <Icon name="users2" />
                         </a>
                     )}
-                    {props.preferences && <NotificationMenu cmid={cmid} preferences={props.preferences} />}
+                    {props.preferences && (
+                        <NotificationMenu cmid={cmid} preferences={props.preferences} onSubscribed={setForumsubscribed} />
+                    )}
                     {caps.canstart && !composing && (
-                        <button type="button" className="btn btn-primary hf-btn-new" onClick={() => setComposing(true)}>
+                        <button type="button" ref={newButtonRef} className="btn btn-primary hf-btn-new"
+                            onClick={() => setComposing(true)}>
                             <Icon name="plus" size={18} /> {t('newdiscussion')}
                         </button>
                     )}
                 </div>
-            </header>
+            </div>
+            {discussions.length > 0 && (
+                <a className="visually-hidden-focusable" href="#hf-list">{t('skiptodiscussions')}</a>
+            )}
 
             {composing && (
                 <NewDiscussion
@@ -228,7 +290,7 @@ function ForumView(props: ForumProps) {
                             id="hf-search-input"
                             type="search"
                             className="hf-search__input"
-                            placeholder={t('searchdiscussions')}
+                            placeholder={t('searchplaceholder')}
                             value={searchInput}
                             onChange={(e) => setSearchInput(e.target.value)}
                         />
@@ -245,6 +307,7 @@ function ForumView(props: ForumProps) {
                         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
                             {SORTS.map((s) => <option key={s} value={s}>{t(`sort_${s}`)}</option>)}
                         </select>
+                        <Icon name="chevrondown" size={14} className="hf-sort__arrow" />
                     </label>
                 </div>
             </div>
@@ -283,10 +346,16 @@ function ForumView(props: ForumProps) {
                 )}
             </div>
 
-            <div className={`hf-list ${loading ? 'is-loading' : ''}`} aria-busy={loading}>
+            <div id="hf-list" tabIndex={-1} className={`hf-list ${loading ? 'is-loading' : ''}`} aria-busy={loading}
+                onClickCapture={(e) => {
+                    if ((e.target as Element).closest('a')) {
+                        savePosition({page, scroll: window.scrollY});
+                    }
+                }}>
                 {loading && discussions.length === 0 && [0, 1, 2].map((i) => <DiscussionCardSkeleton key={i} />)}
                 {discussions.map((d) => (
-                    <DiscussionCard key={d.id} discussion={d} activeTag={tag} onTag={setTag} />
+                    <DiscussionCard key={d.id} discussion={d} activeTag={tag} onTag={setTag}
+                        forumsubscribed={forumsubscribed} />
                 ))}
                 {!loading && discussions.length === 0 && (
                     <div className="hf-empty">
@@ -297,7 +366,7 @@ function ForumView(props: ForumProps) {
                                 <path className="hf-hex hf-hex--c" d="M60 40l26 15v30L60 100 34 85V55z" />
                             </svg>
                         </div>
-                        <h3 className="hf-empty__title">{hasQuery ? t('emptyresults') : t('emptydiscussions')}</h3>
+                        <h2 className="hf-empty__title">{hasQuery ? t('emptyresults') : t('emptydiscussions')}</h2>
                         <p className="hf-empty__text">{hasQuery ? t('emptyresults_help') : t('emptydiscussions_help')}</p>
                         {hasQuery ? (
                             <button type="button" className="btn btn-outline-secondary" onClick={() => {

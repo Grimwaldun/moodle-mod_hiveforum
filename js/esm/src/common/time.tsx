@@ -18,10 +18,11 @@
  *
  * @module     mod_hiveforum/common/time
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {useEffect, useState} from 'react';
+import {useSyncExternalStore} from 'react';
 import config from '@moodle/lms/core/config';
 
 /** Moodle language code (pt_br) to BCP 47 (pt-BR). */
@@ -77,23 +78,41 @@ export const absoluteTime = (timestamp: number): string =>
     new Intl.DateTimeFormat(locale(), {dateStyle: 'full', timeStyle: 'short', timeZone: timeZone()})
         .format(new Date(timestamp * 1000));
 
+/** One timer shared by every date of the page. */
+const clock = {
+    now: Date.now() / 1000,
+    timer: 0,
+    listeners: new Set<() => void>(),
+};
+
+const subscribe = (listener: () => void): (() => void) => {
+    if (!clock.listeners.size) {
+        clock.now = Date.now() / 1000;
+        clock.timer = window.setInterval(() => {
+            clock.now = Date.now() / 1000;
+            clock.listeners.forEach((notify) => notify());
+        }, 60000);
+    }
+    clock.listeners.add(listener);
+    return () => {
+        clock.listeners.delete(listener);
+        if (!clock.listeners.size) {
+            window.clearInterval(clock.timer);
+        }
+    };
+};
+
 /**
- * Re-render every minute so relative times stay accurate.
+ * Current time; re-renders every minute so relative times stay accurate.
  */
-export function useNow(intervalMs = 60000): number {
-    const [now, setNow] = useState(() => Date.now() / 1000);
-    useEffect(() => {
-        const id = window.setInterval(() => setNow(Date.now() / 1000), intervalMs);
-        return () => window.clearInterval(id);
-    }, [intervalMs]);
-    return now;
-}
+export const useNow = (): number => useSyncExternalStore(subscribe, () => clock.now);
 
 /**
  * A <time> element showing a relative time with the full date as tooltip.
  */
 export function RelativeTime({timestamp, className}: {timestamp: number; className?: string}) {
-    const now = useNow();
+    // The shared clock may be a little late: something just posted is never in the future.
+    const now = Math.max(useNow(), timestamp);
     return (
         <time
             className={className}

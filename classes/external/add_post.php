@@ -20,6 +20,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_hiveforum\local\antispam;
 use mod_hiveforum\local\api;
 use mod_hiveforum\local\exporter;
 use mod_hiveforum\local\forum;
@@ -63,6 +64,7 @@ class add_post extends external_api {
         $forum->require_can_see_discussion($discussion);
         $forum->require($forum->can_reply_to($discussion), 'reply');
 
+        antispam::require_new_post($forum, (int) $USER->id, $params['message']);
         $post = api::add_post($forum, $discussion, $params['parentid'], (int) $USER->id, $params['message'], FORMAT_MARKDOWN);
         $post->reactions = [];
         $post->myreactions = [];
