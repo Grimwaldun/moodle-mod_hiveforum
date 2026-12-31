@@ -18,6 +18,7 @@ namespace mod_hiveforum\privacy;
 
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use mod_hiveforum\local\api;
@@ -94,13 +95,24 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     }
 
     public function test_export(): void {
+        global $DB;
+        $bob = ['userid' => $this->bob->id];
+        $DB->set_field('hiveforum_subscriptions', 'timecreated', 1000000, $bob);
+        $DB->set_field('hiveforum_forum_subs', 'timecreated', 2000000, $bob);
+        $DB->set_field('hiveforum_streaks', 'lastactiveweek', 3000, $bob);
+        $DB->set_field('hiveforum_discussions', 'timemodified', 4000000, ['id' => $this->discussion->id]);
         $contextlist = new approved_contextlist($this->bob, 'mod_hiveforum', [$this->forum->context->id]);
         provider::export_user_data($contextlist);
         $writer = writer::with_context($this->forum->context);
         $this->assertTrue($writer->has_any_data());
         $subcontext = [get_string('discussions', 'hiveforum'), $this->discussion->id . ' - Alice topic'];
-        $this->assertNotEmpty($writer->get_data($subcontext));
-        $this->assertNotEmpty($writer->get_data([get_string('privacy:preferences', 'hiveforum')]));
+        $this->assertEquals(transform::datetime(1000000), $writer->get_data($subcontext)->followingtime);
+        $this->assertEquals(transform::datetime(4000000), $writer->get_data($subcontext)->timemodified);
+        $this->assertEquals(transform::yesno(false), $writer->get_data($subcontext)->lastmodifiedbyyou);
+        $preferences = $writer->get_data([get_string('privacy:preferences', 'hiveforum')]);
+        $this->assertEquals(transform::datetime(2000000), $preferences->forumsubscriptiontime);
+        $streak = $writer->get_data([get_string('privacy:streak', 'hiveforum')]);
+        $this->assertEquals(transform::date(3000 * WEEKSECS), $streak->lastactiveweek);
     }
 
     public function test_delete_for_user_wipes_posts_and_keeps_others(): void {

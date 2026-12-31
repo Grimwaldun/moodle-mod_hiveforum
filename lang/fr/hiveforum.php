@@ -142,6 +142,7 @@ $string['hidereplies'] = 'Masquer {$a} réponses';
 $string['hiveforum:addinstance'] = 'Ajouter un Hiveforum';
 $string['hiveforum:deleteownpost'] = 'Supprimer ses propres messages';
 $string['hiveforum:editownpost'] = 'Modifier ses propres messages';
+$string['hiveforum:managesubscriptions'] = 'Gérer les abonnements';
 $string['hiveforum:moderate'] = 'Modérer les discussions et messages';
 $string['hiveforum:pindiscussion'] = 'Épingler des discussions';
 $string['hiveforum:react'] = 'Réagir aux messages';

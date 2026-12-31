@@ -202,7 +202,10 @@ class provider implements
                     'name' => format_string($discussion->name, true, ['context' => $context]),
                     'startedbyyou' => transform::yesno((int) $discussion->userid === $userid),
                     'timecreated' => transform::datetime($discussion->timecreated),
+                    'timemodified' => transform::datetime($discussion->timemodified),
+                    'lastmodifiedbyyou' => transform::yesno((int) $discussion->usermodified === $userid),
                     'following' => $follow ? transform::yesno((bool) $follow->state) : null,
+                    'followingtime' => $follow ? transform::datetime($follow->timecreated) : null,
                     'lastread' => $read ? transform::datetime($read->timeread) : null,
                     'reactions' => array_values(array_map(fn($r) => [
                         'post' => $r->postid,
@@ -237,6 +240,8 @@ class provider implements
                 writer::with_context($context)->export_data([get_string('privacy:streak', 'hiveforum')], (object) [
                     'currentstreak' => $streak->currentstreak,
                     'beststreak' => $streak->beststreak,
+                    // Stored as a number of weeks since the epoch: export the first day of that week.
+                    'lastactiveweek' => transform::date($streak->lastactiveweek * WEEKSECS),
                 ]);
             }
 
@@ -254,6 +259,7 @@ class provider implements
             if ($forumsub || $digest || $mentions) {
                 writer::with_context($context)->export_data([get_string('privacy:preferences', 'hiveforum')], (object) [
                     'forumsubscription' => $forumsub ? transform::yesno((bool) $forumsub->state) : null,
+                    'forumsubscriptiontime' => $forumsub ? transform::datetime($forumsub->timecreated) : null,
                     'dailydigest' => transform::yesno($digest),
                     'mentionedin' => array_values(array_map(fn($m) => [
                         'post' => $m->postid,

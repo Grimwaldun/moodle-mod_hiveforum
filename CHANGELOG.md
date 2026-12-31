@@ -4,6 +4,33 @@ All notable changes to Hiveforum are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.6] - 2026-12-31
+
+Moodle version: `2026123100`. No database changes.
+
+### Added
+
+- `LICENSE` file (GNU GPL v3).
+
+### Changed
+
+- The course index, subscription management page, engagement report header and e-mails are rendered with Mustache templates and the Output API.
+- The unread badge, mention links and removed content placeholder also use templates: the PHP code no longer builds HTML.
+- The "select all" script of the subscription management page is now an AMD module (`mod_hiveforum/subscribers`).
+
+### Fixed
+
+- Users in several groups: the engagement report of a group no longer counts their posts and reactions from other groups.
+- Subscription management page: the number of followed discussions is limited to the selected group.
+- The course index only counts the discussions the user can see.
+- Privacy export now includes the subscription times, the last active week of the streak, and the last modification of discussions.
+- Missing language string for the `mod/hiveforum:managesubscriptions` capability.
+- Missing Moodle boilerplate headers and copyright tags.
+
+### Removed
+
+- Unused files that were still shipped: the `reactions` AMD module, `locallib.php`, and the `edit_form` and `reply_form` templates.
+
 ## [0.3.5] - 2026-12-27
 
 Moodle version: `2026122700`. No database changes. Security release: upgrading is recommended.

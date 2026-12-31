@@ -67,6 +67,8 @@ final class notifier {
         stdClass $user,
         string $kind
     ): void {
+        global $OUTPUT;
+
         $url = new url('/mod/hiveforum/discuss.php', ['d' => $discussion->id], 'p' . $post->id);
         $discussionname = format_string($discussion->name, true, ['context' => $forum->context]);
         $html = format_text(
@@ -95,7 +97,10 @@ final class notifier {
         $msg->subject = get_string($prefix . 'subject', 'hiveforum', $a);
         $msg->fullmessage = get_string($prefix . 'text', 'hiveforum', $a) . "\n\n" . html_to_text($html);
         $msg->fullmessageformat = FORMAT_PLAIN;
-        $msg->fullmessagehtml = '<p>' . get_string($prefix . 'html', 'hiveforum', $a) . '</p>' . $html;
+        $msg->fullmessagehtml = $OUTPUT->render_from_template('mod_hiveforum/email_post', [
+            'intro' => get_string($prefix . 'html', 'hiveforum', $a),
+            'content' => $html,
+        ]);
         $msg->smallmessage = get_string($prefix . 'small', 'hiveforum', $a);
         $msg->notification = 1;
         $msg->contexturl = $url->out(false);

@@ -6,6 +6,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  *
  * @module     mod_hiveforum/common/notify
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { requireAsync } from "@moodle/lms/core/amd";

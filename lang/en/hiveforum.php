@@ -139,6 +139,7 @@ $string['hidereplies'] = 'Hide {$a} replies';
 $string['hiveforum:addinstance'] = 'Add a new Hiveforum';
 $string['hiveforum:deleteownpost'] = 'Delete own posts';
 $string['hiveforum:editownpost'] = 'Edit own posts';
+$string['hiveforum:managesubscriptions'] = 'Manage subscriptions';
 $string['hiveforum:moderate'] = 'Moderate discussions and posts';
 $string['hiveforum:pindiscussion'] = 'Pin discussions';
 $string['hiveforum:react'] = 'React to posts';

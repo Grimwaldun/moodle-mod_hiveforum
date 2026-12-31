@@ -5,6 +5,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  *
  * @module     mod_hiveforum/common/text
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 const BLOCKS = "p, div, li, blockquote, h1, h2, h3, h4, h5, h6, tr, td, th";

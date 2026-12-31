@@ -207,17 +207,14 @@ function mod_hiveforum_get_completion_active_rule_descriptions($cm) {
  * @param cm_info $cm
  */
 function hiveforum_cm_info_view(cm_info $cm) {
-    global $USER;
+    global $OUTPUT, $USER;
 
     if (!isloggedin() || isguestuser()) {
         return;
     }
     $unread = \mod_hiveforum\local\api::count_unread(\mod_hiveforum\local\forum::from_cmid((int) $cm->id), (int) $USER->id);
     if ($unread > 0) {
-        $cm->set_after_link(html_writer::span(
-            get_string('unreadcount', 'hiveforum', $unread),
-            'badge rounded-pill text-bg-primary ms-2'
-        ));
+        $cm->set_after_link($OUTPUT->render_from_template('mod_hiveforum/unread_badge', ['unread' => $unread]));
     }
 }
 

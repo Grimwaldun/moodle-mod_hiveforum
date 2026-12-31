@@ -6,6 +6,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  *
  * @module     mod_hiveforum/common/time
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useEffect, useState } from "react";
@@ -72,7 +73,7 @@ function RelativeTime({ timestamp, className }) {
     false,
     {
       fileName: "public/mod/hiveforum/js/esm/src/common/time.tsx",
-      lineNumber: 98,
+      lineNumber: 99,
       columnNumber: 9
     },
     this

@@ -68,6 +68,15 @@ final class report {
     }
 
     /**
+     * SQL restricting discussions (alias d) to those of the group and those addressed to all participants.
+     *
+     * @return array{0: string, 1: array}
+     */
+    private function group_condition(): array {
+        return $this->groupid ? $this->forum->group_sql(0, $this->groupid) : ['1 = 1', []];
+    }
+
+    /**
      * Activity of each participant (inactive participants included, with zeros).
      *
      * @return array<int, array> user id => figures
@@ -79,7 +88,8 @@ final class report {
             return [];
         }
         [$insql, $inparams] = $DB->get_in_or_equal(array_keys($participants), SQL_PARAMS_NAMED, 'u');
-        $params = $inparams + ['forumid' => $this->forum->instance->id, 'since' => $this->get_since()];
+        [$groupsql, $groupparams] = $this->group_condition();
+        $params = $inparams + $groupparams + ['forumid' => $this->forum->instance->id, 'since' => $this->get_since()];
 
         $posts = $DB->get_records_sql(
             "SELECT p.userid,
@@ -89,7 +99,7 @@ final class report {
                     MAX(p.timecreated) AS lastpost
                FROM {hiveforum_posts} p
                JOIN {hiveforum_discussions} d ON d.id = p.discussion
-              WHERE d.hiveforum = :forumid AND p.timecreated >= :since AND p.userid $insql
+              WHERE d.hiveforum = :forumid AND p.timecreated >= :since AND p.userid $insql AND $groupsql
            GROUP BY p.userid",
             $params
         );
@@ -98,7 +108,7 @@ final class report {
                FROM {hiveforum_reactions} r
                JOIN {hiveforum_posts} p ON p.id = r.postid
                JOIN {hiveforum_discussions} d ON d.id = p.discussion
-              WHERE d.hiveforum = :forumid AND r.timecreated >= :since AND r.userid $insql
+              WHERE d.hiveforum = :forumid AND r.timecreated >= :since AND r.userid $insql AND $groupsql
            GROUP BY r.userid",
             $params
         );
@@ -108,6 +118,7 @@ final class report {
                JOIN {hiveforum_posts} p ON p.id = r.postid
                JOIN {hiveforum_discussions} d ON d.id = p.discussion
               WHERE d.hiveforum = :forumid AND r.timecreated >= :since AND r.userid <> p.userid AND p.userid $insql
+                    AND $groupsql
            GROUP BY p.userid",
             $params
         );
@@ -149,7 +160,7 @@ final class report {
      */
     public function get_summary(array $rows): array {
         global $DB;
-        [$groupsql, $params] = $this->groupid ? $this->forum->group_sql(0, $this->groupid) : ['1 = 1', []];
+        [$groupsql, $params] = $this->group_condition();
         $params += ['forumid' => $this->forum->instance->id, 'since' => $this->get_since()];
         $questions = $DB->get_record_sql(
             "SELECT COUNT(1) AS total, SUM(CASE WHEN d.resolved = 1 THEN 1 ELSE 0 END) AS resolved
@@ -188,12 +199,13 @@ final class report {
             return $result;
         }
         [$insql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'u');
+        [$groupsql, $groupparams] = $this->group_condition();
         $times = $DB->get_fieldset_sql(
             "SELECT p.timecreated
                FROM {hiveforum_posts} p
                JOIN {hiveforum_discussions} d ON d.id = p.discussion
-              WHERE d.hiveforum = :forumid AND p.timecreated >= :start AND p.userid $insql",
-            $params + ['forumid' => $this->forum->instance->id, 'start' => $start]
+              WHERE d.hiveforum = :forumid AND p.timecreated >= :start AND p.userid $insql AND $groupsql",
+            $params + $groupparams + ['forumid' => $this->forum->instance->id, 'start' => $start]
         );
         foreach ($times as $time) {
             $index = (int) floor(((int) $time - $start) / WEEKSECS);
