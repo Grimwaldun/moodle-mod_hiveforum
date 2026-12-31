@@ -22,7 +22,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {useEffect, useId, useRef, useState} from 'react';
+import {useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent} from 'react';
+import config from '@moodle/lms/core/config';
 import Composer from '@moodle/lms/mod_hiveforum/common/Composer';
 import Icon from '@moodle/lms/mod_hiveforum/common/Icon';
 import {useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
@@ -59,7 +60,46 @@ export default function NewDiscussion({
     const [tags, setTags] = useState<string[]>([]);
     const [titleError, setTitleError] = useState(false);
 
+    const typesRef = useRef<HTMLDivElement>(null);
+
     useEffect(() => titleRef.current?.focus(), []);
+
+    /** Radio group keyboard pattern: arrows move the selection and the focus. */
+    const onTypeKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+            return;
+        }
+        e.preventDefault();
+        const question = !isquestion;
+        setIsquestion(question);
+        typesRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[question ? 1 : 0]?.focus();
+    };
+
+    /** Send what is already typed to the full editor (as a form: a message can be too long for a URL). */
+    const openFullEditor = (e: MouseEvent<HTMLAnchorElement>, message: string) => {
+        const typed = message.trim() || name.trim() || tags.length > 0 || (isquestion && posttypes.length > 1);
+        if (!typed || e.ctrlKey || e.metaKey || e.shiftKey) {
+            return;
+        }
+        e.preventDefault();
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = fulleditorurl;
+        const fields = {
+            sesskey: config.sesskey, prefill: '1', prefillname: name, prefillmessage: message, prefilltags: tags.join(','),
+            prefillquestion: isquestion ? '1' : '0', prefillgroup: String(groupid),
+        };
+        for (const [key, value] of Object.entries(fields)) {
+            // A textarea keeps the line breaks.
+            const field = document.createElement('textarea');
+            field.name = key;
+            field.value = value;
+            form.append(field);
+        }
+        form.hidden = true;
+        document.body.append(form);
+        form.submit();
+    };
 
     const submit = async(message: string) => {
         if (!name.trim()) {
@@ -88,12 +128,13 @@ export default function NewDiscussion({
             </div>
 
             {posttypes.length > 1 && (
-            <div className="hf-segmented" role="radiogroup" aria-label={t('discussiontype')}>
-                <button type="button" role="radio" aria-checked={!isquestion}
+            <div className="hf-segmented" role="radiogroup" aria-label={t('discussiontype')}
+                ref={typesRef} onKeyDown={onTypeKeyDown}>
+                <button type="button" role="radio" aria-checked={!isquestion} tabIndex={isquestion ? -1 : 0}
                     className={!isquestion ? 'is-active' : ''} onClick={() => setIsquestion(false)}>
                     <Icon name="chat" size={16} /> {t('typediscussion')}
                 </button>
-                <button type="button" role="radio" aria-checked={isquestion}
+                <button type="button" role="radio" aria-checked={isquestion} tabIndex={isquestion ? 0 : -1}
                     className={isquestion ? 'is-active' : ''} onClick={() => setIsquestion(true)}>
                     <Icon name="question" size={16} /> {t('typequestion')}
                 </button>
@@ -138,11 +179,11 @@ export default function NewDiscussion({
                 onCancel={onClose}
                 user={user}
                 mentions={{cmid, discussionid: 0}}
-                extra={
-                    <a className="hf-fulleditor" href={fulleditorurl}>
+                extra={(getMessage) => (
+                    <a className="hf-fulleditor" href={fulleditorurl} onClick={(e) => openFullEditor(e, getMessage())}>
                         <Icon name="expand" size={14} /> {t('fulleditor')}
                     </a>
-                }
+                )}
             />
         </section>
     );

@@ -55,4 +55,21 @@ if ($ADMIN->fulltree) {
         30 * MINSECS,
         MINSECS
     ));
+
+    // Limits against spam. Moderators are not limited.
+    $settings->add(new admin_setting_configtext(
+        'mod_hiveforum/maxpostsperminute',
+        new lang_string('maxpostsperminute', 'hiveforum'),
+        new lang_string('maxpostsperminute_desc', 'hiveforum'),
+        \mod_hiveforum\local\antispam::DEFAULT_POSTS,
+        PARAM_INT
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'mod_hiveforum/maxmessagelength',
+        new lang_string('maxmessagelength', 'hiveforum'),
+        new lang_string('maxmessagelength_desc', 'hiveforum'),
+        \mod_hiveforum\local\antispam::DEFAULT_LENGTH,
+        PARAM_INT
+    ));
 }

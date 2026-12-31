@@ -192,6 +192,8 @@ export interface ThreadProps {
     capabilities: Capabilities;
     currentuser: User | null;
     pollinterval: number;
+    /** Draft to remove: its text has just been published with the full editor (empty: none). */
+    cleardraft: string;
     strings: Strings;
 }
 

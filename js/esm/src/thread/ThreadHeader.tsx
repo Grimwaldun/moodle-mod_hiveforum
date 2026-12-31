@@ -79,7 +79,7 @@ export default function ThreadHeader({discussion: d, forumurl, replycount, parti
     };
 
     return (
-        <header className="hf-threadhead">
+        <div className="hf-threadhead">
             <div className="hf-threadhead__badges">
                 {d.pinned && <span className="hf-badge hf-badge--pinned"><Icon name="pin" size={12} />{t('pinned')}</span>}
                 {d.isquestion && !d.resolved && (
@@ -175,6 +175,6 @@ export default function ThreadHeader({discussion: d, forumurl, replycount, parti
                     )}
                 </div>
             </div>
-        </header>
+        </div>
     );
 }

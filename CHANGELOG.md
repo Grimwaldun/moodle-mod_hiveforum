@@ -4,6 +4,44 @@ All notable changes to Hiveforum are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.7] - 2026-12-31
+
+Moodle version: `2026123101`. No change of the database structure; the upgrade recomputes the last active week of the streaks.
+
+### Added
+
+- **Limits against spam**, in the site settings of the plugin. Moderators are not limited, and 0 removes a limit.
+  - `mod_hiveforum/maxpostsperminute`: posts per minute and per user, all Hiveforum activities included (default 5).
+  - `mod_hiveforum/maxmessagelength`: characters per message, formatting included (default 20,000).
+    A longer message published earlier can still be edited, as long as it does not grow.
+
+### Fixed
+
+- Thread page: a reply you had just sent could disappear from the screen after a click on "new replies".
+- Discussion list: "Load more" no longer mixes the results of two filters, searches or sorts.
+- Notifications: images are displayed, `&` is correct in subjects, and the text is in the language of the recipient.
+- "Mark all as read" no longer fails for students of forums with separate groups.
+- Group names containing `&` are displayed correctly.
+- Subscription management page: the subscription mode is shown in bold, no longer with visible `<strong>` tags.
+- Leaving a post being edited (Escape, "Cancel", replying to or editing another post) asks for a confirmation when changes are not saved.
+- "Full editor" keeps what was already typed: title, type, group, tags and message.
+- Mentions:
+  - the full editor shows names, no longer raw codes;
+  - two people with the same name can be mentioned in the same message (the second one is shown as "Name (2)" while writing);
+  - in a code block, a mention is displayed as a name, no longer as raw HTML;
+  - after restoring a course on another site, they point to the restored users. Those of users who are not restored become plain text.
+- Streaks: weeks start on Monday, in the timezone of the site, no longer on Thursday.
+- The page header and footer styles of some themes (Pimenko) no longer apply to the forum blocks. This 0.3.1 fix was missing from later versions.
+
+### Changed
+
+- "Mark all as read" and the sorts by popularity, replies and reactions are much faster on large forums.
+- Open threads check for new replies with a very small request (new web service `mod_hiveforum_count_new_posts`) instead of reloading every message.
+- Daily digest: subscriptions are loaded at once and each excerpt is prepared once for all the recipients.
+- Long threads: an action only renders the posts concerned, and all the dates share one timer.
+- Accessibility: heading levels, keyboard navigation of the discussion type, valid attributes on the message field, and "Cancel" focused first in deletion dialogs.
+- CI: the shared workflows are pinned to a commit.
+
 ## [0.3.6] - 2026-12-31
 
 Moodle version: `2026123100`. No database changes.

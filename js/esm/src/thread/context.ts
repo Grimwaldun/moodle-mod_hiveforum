@@ -22,19 +22,53 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {createContext, useContext} from 'react';
-import type {Capabilities, Discussion, Post, User} from '@moodle/lms/mod_hiveforum/common/types';
+import {createContext, useContext, useSyncExternalStore} from 'react';
+import type {Capabilities, Post, User} from '@moodle/lms/mod_hiveforum/common/types';
 
-export interface ThreadActions {
-    cmid: number;
-    discussion: Discussion;
-    capabilities: Capabilities;
-    currentuser: User | null;
+/** What is open in the thread. */
+export interface ThreadUi {
     replyingTo: number | null;
     editing: number | null;
     highlighted: number | null;
+}
+
+/** Holds ThreadUi outside of the React state: a change only renders the posts concerned, not the whole thread. */
+export interface UiStore {
+    get: () => ThreadUi;
+    set: (change: Partial<ThreadUi>) => void;
+    subscribe: (listener: () => void) => () => void;
+}
+
+export const createUiStore = (): UiStore => {
+    let ui: ThreadUi = {replyingTo: null, editing: null, highlighted: null};
+    const listeners = new Set<() => void>();
+    return {
+        get: () => ui,
+        set: (change) => {
+            ui = {...ui, ...change};
+            listeners.forEach((notify) => notify());
+        },
+        subscribe: (listener) => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+    };
+};
+
+/** Shared by every post. Its value must stay the same between renders (see Thread.tsx). */
+export interface ThreadActions {
+    cmid: number;
+    discussionid: number;
+    canreply: boolean;
+    capabilities: Capabilities;
+    currentuser: User | null;
+    ui: UiStore;
     setReplyingTo: (postid: number | null) => void;
     setEditing: (postid: number | null) => void;
+    /** Told whether the post being edited has unsaved changes. */
+    setEditDirty: (dirty: boolean) => void;
     reply: (parentid: number, message: string) => Promise<void>;
     update: (post: Post, message: string) => Promise<void>;
     remove: (post: Post) => void;
@@ -50,4 +84,10 @@ export const useThread = (): ThreadActions => {
         throw new Error('useThread() outside of <ThreadContext.Provider>');
     }
     return value;
+};
+
+/** Read something in ThreadUi; the component renders again only when the selected value changes. */
+export const useThreadUi = <T extends string | number | boolean | null>(select: (ui: ThreadUi) => T): T => {
+    const {ui} = useThread();
+    return useSyncExternalStore(ui.subscribe, () => select(ui.get()));
 };

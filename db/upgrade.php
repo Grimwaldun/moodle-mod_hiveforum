@@ -185,5 +185,28 @@ function xmldb_hiveforum_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026102800, 'hiveforum');
     }
 
+    if ($oldversion < 2026123101) {
+        // Streaks: weeks now start on Monday instead of Thursday. The number of the last active week is one
+        // higher when the user last posted between Monday and Wednesday.
+        $timezone = \core_date::get_server_timezone_object();
+        $streaks = $DB->get_recordset_sql(
+            "SELECT s.id, s.lastactiveweek, MAX(p.timecreated) AS lastpost
+               FROM {hiveforum_streaks} s
+               JOIN {hiveforum_discussions} d ON d.hiveforum = s.hiveforum
+               JOIN {hiveforum_posts} p ON p.discussion = d.id AND p.userid = s.userid
+           GROUP BY s.id, s.lastactiveweek"
+        );
+        foreach ($streaks as $streak) {
+            $offset = (new \DateTimeImmutable('@' . $streak->lastpost))->setTimezone($timezone)->getOffset();
+            $week = (int) floor(($streak->lastpost + $offset + 3 * DAYSECS) / WEEKSECS);
+            if ($week > (int) $streak->lastactiveweek) {
+                $DB->set_field('hiveforum_streaks', 'lastactiveweek', $week, ['id' => $streak->id]);
+            }
+        }
+        $streaks->close();
+
+        upgrade_mod_savepoint(true, 2026123101, 'hiveforum');
+    }
+
     return true;
 }

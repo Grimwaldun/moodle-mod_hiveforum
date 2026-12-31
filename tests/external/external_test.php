@@ -28,6 +28,7 @@ use core_external\external_api;
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(get_discussions::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(get_discussion::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(count_new_posts::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(create_discussion::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(add_post::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(update_post::class)]
@@ -205,5 +206,86 @@ final class external_test extends \core_external\tests\externallib_testcase {
         $this->setUser($this->bob);
         $reply = $this->call(add_post::class, [$created['discussionid'], 0, 'Hi <script>alert(1)</script> there']);
         $this->assertStringNotContainsString('<script', $reply['post']['message']);
+    }
+
+    public function test_count_new_posts(): void {
+        global $DB;
+        $created = $this->question();
+        $id = $created['discussionid'];
+        $first = (int) $DB->get_field('hiveforum_discussions', 'firstpost', ['id' => $id]);
+
+        $this->setUser($this->bob);
+        $reply = $this->call(add_post::class, [$id, 0, 'An answer']);
+        $this->assertEquals(0, $this->call(count_new_posts::class, [$id, $first])['count']);
+
+        // The own replies of alice do not hide those of other people.
+        $this->setUser($this->alice);
+        $this->call(add_post::class, [$id, 0, 'Thanks']);
+        $this->assertEquals(1, $this->call(count_new_posts::class, [$id, $first])['count']);
+        $this->assertEquals(0, $this->call(count_new_posts::class, [$id, $reply['post']['id']])['count']);
+
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->expectException(\require_login_exception::class);
+        $this->call(count_new_posts::class, [$id, $first]);
+    }
+
+    public function test_posts_per_minute(): void {
+        global $DB;
+        set_config('maxpostsperminute', 2, 'mod_hiveforum');
+        $id = $this->question()['discussionid'];
+        $this->call(add_post::class, [$id, 0, 'Two']);
+        try {
+            $this->call(add_post::class, [$id, 0, 'Three']);
+            $this->fail('Exception expected');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('errortoomanyposts', $e->errorcode);
+        }
+        try {
+            $this->question();
+            $this->fail('Exception expected');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('errortoomanyposts', $e->errorcode);
+        }
+        $this->assertEquals(2, $DB->count_records('hiveforum_posts'));
+
+        // One minute later.
+        $DB->set_field('hiveforum_posts', 'timecreated', time() - MINSECS);
+        $this->call(add_post::class, [$id, 0, 'Three']);
+
+        // Moderators are not limited, and 0 means no limit.
+        $this->setUser($this->teacher);
+        for ($i = 0; $i < 3; $i++) {
+            $this->call(add_post::class, [$id, 0, "Teacher $i"]);
+        }
+        set_config('maxpostsperminute', 0, 'mod_hiveforum');
+        $this->setUser($this->bob);
+        for ($i = 0; $i < 7; $i++) {
+            $this->call(add_post::class, [$id, 0, "Bob $i"]);
+        }
+        $this->assertEquals(13, $DB->count_records('hiveforum_posts'));
+    }
+
+    public function test_message_length(): void {
+        global $DB;
+        $id = $this->question()['discussionid'];
+        set_config('maxmessagelength', 10, 'mod_hiveforum');
+        $post = $this->call(add_post::class, [$id, 0, str_repeat('é', 10)])['post'];
+        foreach ([[add_post::class, [$id, 0]], [update_post::class, [$post['id']]]] as [$class, $args]) {
+            try {
+                $this->call($class, [...$args, str_repeat('é', 11)]);
+                $this->fail('Exception expected');
+            } catch (\moodle_exception $e) {
+                $this->assertEquals('errormessagetoolong', $e->errorcode);
+            }
+        }
+
+        // A message published before the limit can be edited, but not extended.
+        $DB->set_field('hiveforum_posts', 'message', str_repeat('a', 30), ['id' => $post['id']]);
+        $edited = $this->call(update_post::class, [$post['id'], str_repeat('b', 30)]);
+        $this->assertEquals(str_repeat('b', 30), $edited['post']['rawmessage']);
+
+        $this->setUser($this->teacher);
+        $this->call(add_post::class, [$id, 0, str_repeat('a', 50)]);
+        $this->assertEquals(3, $DB->count_records('hiveforum_posts'));
     }
 }

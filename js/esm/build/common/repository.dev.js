@@ -11,6 +11,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 import { fetchOne } from "@moodle/lms/core/ajax";
 const getDiscussions = /* @__PURE__ */ __name((query) => fetchOne({ methodname: "mod_hiveforum_get_discussions", args: { ...query } }), "getDiscussions");
 const getDiscussion = /* @__PURE__ */ __name((discussionid, markread = true) => fetchOne({ methodname: "mod_hiveforum_get_discussion", args: { discussionid, markread } }), "getDiscussion");
+const countNewPosts = /* @__PURE__ */ __name((discussionid, afterid) => fetchOne({ methodname: "mod_hiveforum_count_new_posts", args: { discussionid, afterid } }), "countNewPosts");
 const createDiscussion = /* @__PURE__ */ __name((args) => fetchOne({ methodname: "mod_hiveforum_create_discussion", args }), "createDiscussion");
 const updateDiscussion = /* @__PURE__ */ __name((discussionid, name, tags) => fetchOne({ methodname: "mod_hiveforum_update_discussion", args: { discussionid, name, tags } }), "updateDiscussion");
 const setDiscussionState = /* @__PURE__ */ __name((discussionid, state, value) => fetchOne({ methodname: "mod_hiveforum_set_discussion_state", args: { discussionid, state, value } }), "setDiscussionState");
@@ -31,6 +32,7 @@ const setPreferences = /* @__PURE__ */ __name((cmid, prefs) => fetchOne({
 }), "setPreferences");
 export {
   addPost,
+  countNewPosts,
   createDiscussion,
   deletePost,
   getDiscussion,

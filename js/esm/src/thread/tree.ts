@@ -33,9 +33,11 @@ export interface PostNode {
 
 /**
  * @param posts flat list, any order
+ * @param previous nodes of the last call, updated: branches without changes keep the same objects, so
+ *     that React does not render them again
  * @returns the opening post and the tree of replies hanging below it
  */
-export function buildTree(posts: Post[]): {root: Post | null; replies: PostNode[]} {
+export function buildTree(posts: Post[], previous = new Map<number, PostNode>()): {root: Post | null; replies: PostNode[]} {
     const sorted = [...posts].sort((a, b) => a.timecreated - b.timecreated || a.id - b.id);
     const root = sorted.find((p) => p.isfirst) ?? null;
     const nodes = new Map<number, PostNode>();
@@ -57,11 +59,17 @@ export function buildTree(posts: Post[]): {root: Post | null; replies: PostNode[
         }
     }
 
-    const count = (node: PostNode): number => {
-        node.descendants = node.children.reduce((sum, child) => sum + 1 + count(child), 0);
-        return node.descendants;
+    const finish = (node: PostNode): PostNode => {
+        const children = node.children.map(finish);
+        const old = previous.get(node.post.id);
+        if (old && old.post === node.post && old.children.length === children.length
+            && children.every((child, i) => child === old.children[i])) {
+            return old;
+        }
+        const done = {post: node.post, children, descendants: children.reduce((sum, child) => sum + 1 + child.descendants, 0)};
+        previous.set(node.post.id, done);
+        return done;
     };
-    replies.forEach(count);
 
-    return {root, replies};
+    return {root, replies: replies.map(finish)};
 }

@@ -44,7 +44,7 @@ function ThreadHeader({ discussion: d, forumurl, replycount, participants, allow
       setRenaming(false);
     }).catch(exception).finally(() => setBusy(null));
   }, "saveRename");
-  return /* @__PURE__ */ jsxDEV("header", { className: "hf-threadhead", children: [
+  return /* @__PURE__ */ jsxDEV("div", { className: "hf-threadhead", children: [
     /* @__PURE__ */ jsxDEV("div", { className: "hf-threadhead__badges", children: [
       d.pinned && /* @__PURE__ */ jsxDEV("span", { className: "hf-badge hf-badge--pinned", children: [
         /* @__PURE__ */ jsxDEV(Icon, { name: "pin", size: 12 }, void 0, false, {

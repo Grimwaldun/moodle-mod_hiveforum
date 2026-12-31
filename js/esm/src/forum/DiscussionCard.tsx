@@ -64,10 +64,10 @@ export default function DiscussionCard({discussion: d, activeTag, onTag}: Discus
                     {d.groupname && <span className="hf-badge hf-badge--group"><Icon name="users2" size={12} />{d.groupname}</span>}
                     {d.following && <span className="hf-badge hf-badge--ghost"><Icon name="bellcheck" size={12} />{t('followed')}</span>}
                 </div>
-                <h3 className="hf-card__title" id={`hf-d-${d.id}`}>
+                <h2 className="hf-card__title" id={`hf-d-${d.id}`}>
                     {d.unread && <span className="hf-dot" title={t('unreadactivity')}><span className="visually-hidden">{t('unreadactivity')}</span></span>}
                     <a href={d.url} className="hf-card__link" dangerouslySetInnerHTML={{__html: d.name}} />
-                </h3>
+                </h2>
                 {d.excerpt && <p className="hf-card__excerpt">{d.excerpt}</p>}
                 <div className="hf-card__meta">
                     <span className="hf-card__author">{d.author.fullname}</span>

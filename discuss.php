@@ -45,6 +45,13 @@ $PAGE->activityheader->disable();
 
 api::mark_read((int) $discussion->id, (int) $USER->id);
 
+// Discussion just published with the full editor, from a text typed in the quick editor (see post.php).
+$cleardraft = '';
+if (isset($SESSION->mod_hiveforum_cleardraft)) {
+    $cleardraft = 'new/' . (int) $SESSION->mod_hiveforum_cleardraft;
+    unset($SESSION->mod_hiveforum_cleardraft);
+}
+
 echo $OUTPUT->header();
-echo $PAGE->get_renderer('mod_hiveforum')->render(new \mod_hiveforum\output\thread_page($forum, $discussion));
+echo $PAGE->get_renderer('mod_hiveforum')->render(new \mod_hiveforum\output\thread_page($forum, $discussion, $cleardraft));
 echo $OUTPUT->footer();

@@ -27,14 +27,15 @@
 
     Context variables required for this template:
     * groupmenu - HTML of the group selector
-    * currentmode, modeexplain, settingsurl - subscription mode of the forum
+    * currentmode - subscription mode of the forum (HTML of a language string)
+    * modeexplain, settingsurl - explanation of the mode, and link to change it
     * notificationsoff - notifications are disabled
     * hasusers, summary, users, editable, actionurl, sesskey, actions
 
     Example context (json):
     {
         "groupmenu": "",
-        "currentmode": "Current mode: optional",
+        "currentmode": "Subscription mode: <strong>Optional subscription</strong>.",
         "modeexplain": "Participants choose whether to subscribe.",
         "settingsurl": "#",
         "notificationsoff": false,
@@ -52,7 +53,7 @@
 }}
 {{#groupmenu}}<div class="mb-3">{{{.}}}</div>{{/groupmenu}}
 <div class="alert alert-info alert-block fade in" role="alert" data-aria-autofocus="true">
-    {{currentmode}}
+    {{{currentmode}}}
     {{#settingsurl}}<a href="{{.}}">{{#str}}changemode, mod_hiveforum{{/str}}</a>{{/settingsurl}}<br>
     {{modeexplain}}
 </div>

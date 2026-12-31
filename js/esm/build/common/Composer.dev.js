@@ -15,6 +15,7 @@ import config from "@moodle/lms/core/config";
 import Icon from "@moodle/lms/mod_hiveforum/common/Icon";
 import { useStrings } from "@moodle/lms/mod_hiveforum/common/i18n";
 import {
+  addPerson,
   displayToTokens,
   tokensToDisplay,
   useMentions
@@ -41,6 +42,7 @@ const drafts = {
     }
   }
 };
+const clearDraft = /* @__PURE__ */ __name((key) => drafts.set(key, ""), "clearDraft");
 function Composer({
   draftKey,
   initialValue = "",
@@ -53,7 +55,8 @@ function Composer({
   compact = false,
   extra,
   label,
-  mentions
+  mentions,
+  onDirtyChange
 }) {
   const t = useStrings();
   const id = useId();
@@ -63,9 +66,7 @@ function Composer({
   const knownRef = useRef(initial.known);
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(autoFocus);
-  const onMention = useCallback((name, userid) => {
-    knownRef.current.set(name, userid);
-  }, []);
+  const onMention = useCallback((name, userid) => addPerson(knownRef.current, name, userid), []);
   const mention = useMentions({ source: mentions, textareaRef, value, setValue, onMention });
   const formats = [
     { icon: "bold", label: t("format_bold"), before: "**", after: "**", placeholder: t("format_bold") },
@@ -95,6 +96,11 @@ function Composer({
       drafts.set(draftKey, displayToTokens(value, knownRef.current));
     }
   }, [draftKey, value]);
+  const dirty = value !== initial.text;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
   const applyFormat = useCallback((format) => {
     const el = textareaRef.current;
     if (!el) {
@@ -160,17 +166,17 @@ function Composer({
   return /* @__PURE__ */ jsxDEV("div", { className: `hf-composer ${expanded ? "is-expanded" : ""} ${compact ? "hf-composer--compact" : ""}`, children: [
     user && /* @__PURE__ */ jsxDEV("div", { className: "hf-composer__avatar", children: /* @__PURE__ */ jsxDEV(UserAvatar, { user, size: "md", decorative: true }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-      lineNumber: 211,
+      lineNumber: 220,
       columnNumber: 59
     }, this) }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-      lineNumber: 211,
+      lineNumber: 220,
       columnNumber: 22
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "hf-composer__box", children: [
       /* @__PURE__ */ jsxDEV("label", { htmlFor: id, className: "visually-hidden", children: label }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-        lineNumber: 213,
+        lineNumber: 222,
         columnNumber: 17
       }, this),
       mention.list,
@@ -190,7 +196,6 @@ function Composer({
           onBlur: () => setFocused(false),
           "aria-autocomplete": mention.enabled ? "list" : void 0,
           "aria-controls": mention.open ? mention.listId : void 0,
-          "aria-expanded": mention.enabled ? mention.open : void 0,
           "aria-activedescendant": mention.activeId,
           disabled: busy
         },
@@ -198,7 +203,7 @@ function Composer({
         false,
         {
           fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-          lineNumber: 215,
+          lineNumber: 224,
           columnNumber: 17
         },
         this
@@ -216,7 +221,7 @@ function Composer({
               onClick: () => applyFormat(format),
               children: /* @__PURE__ */ jsxDEV(Icon, { name: format.icon, size: 15 }, void 0, false, {
                 fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-                lineNumber: 246,
+                lineNumber: 254,
                 columnNumber: 37
               }, this)
             },
@@ -224,7 +229,7 @@ function Composer({
             false,
             {
               fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-              lineNumber: 237,
+              lineNumber: 245,
               columnNumber: 33
             },
             this
@@ -240,7 +245,7 @@ function Composer({
               onClick: mention.startMention,
               children: /* @__PURE__ */ jsxDEV(Icon, { name: "at", size: 15 }, void 0, false, {
                 fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-                lineNumber: 258,
+                lineNumber: 266,
                 columnNumber: 37
               }, this)
             },
@@ -248,26 +253,26 @@ function Composer({
             false,
             {
               fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-              lineNumber: 250,
+              lineNumber: 258,
               columnNumber: 33
             },
             this
           ),
           /* @__PURE__ */ jsxDEV("span", { className: "hf-composer__hint", children: t("markdownhint") }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-            lineNumber: 261,
+            lineNumber: 269,
             columnNumber: 29
           }, this)
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-          lineNumber: 235,
+          lineNumber: 243,
           columnNumber: 25
         }, this),
         /* @__PURE__ */ jsxDEV("div", { className: "hf-composer__actions", children: [
-          extra,
+          extra?.(() => displayToTokens(value, knownRef.current)),
           onCancel && /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-link btn-sm", onClick: onCancel, disabled: busy, children: t("cancel") }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-            lineNumber: 266,
+            lineNumber: 274,
             columnNumber: 33
           }, this),
           /* @__PURE__ */ jsxDEV(
@@ -281,12 +286,12 @@ function Composer({
               children: [
                 busy ? /* @__PURE__ */ jsxDEV("span", { className: "spinner-border spinner-border-sm", "aria-hidden": "true" }, void 0, false, {
                   fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-                  lineNumber: 277,
+                  lineNumber: 285,
                   columnNumber: 41
                 }, this) : null,
                 /* @__PURE__ */ jsxDEV("span", { children: submitLabel }, void 0, false, {
                   fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-                  lineNumber: 278,
+                  lineNumber: 286,
                   columnNumber: 33
                 }, this)
               ]
@@ -295,34 +300,35 @@ function Composer({
             true,
             {
               fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-              lineNumber: 270,
+              lineNumber: 278,
               columnNumber: 29
             },
             this
           )
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-          lineNumber: 263,
+          lineNumber: 271,
           columnNumber: 25
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-        lineNumber: 234,
+        lineNumber: 242,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-      lineNumber: 212,
+      lineNumber: 221,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/mod/hiveforum/js/esm/src/common/Composer.tsx",
-    lineNumber: 210,
+    lineNumber: 219,
     columnNumber: 9
   }, this);
 }
 __name(Composer, "Composer");
 export {
+  clearDraft,
   Composer as default
 };
 //# sourceMappingURL=Composer.dev.js.map

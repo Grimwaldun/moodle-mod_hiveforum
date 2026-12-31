@@ -72,7 +72,7 @@ export default function ConfirmDialog({open, title, message, confirmLabel, dange
                 <h2 id={titleId} className="hf-dialog__title">{title}</h2>
                 <p id={messageId} className="hf-dialog__message">{message}</p>
                 <div className="hf-dialog__actions">
-                    <button type="button" className="btn btn-secondary" onClick={onClose}>{t('cancel')}</button>
+                    <button type="button" className="btn btn-secondary" onClick={onClose} autoFocus={danger}>{t('cancel')}</button>
                     <button
                         type="button"
                         className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
@@ -80,7 +80,7 @@ export default function ConfirmDialog({open, title, message, confirmLabel, dange
                             onConfirm();
                             onClose();
                         }}
-                        autoFocus
+                        autoFocus={!danger}
                     >
                         {confirmLabel}
                     </button>

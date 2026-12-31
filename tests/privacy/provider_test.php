@@ -112,7 +112,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $preferences = $writer->get_data([get_string('privacy:preferences', 'hiveforum')]);
         $this->assertEquals(transform::datetime(2000000), $preferences->forumsubscriptiontime);
         $streak = $writer->get_data([get_string('privacy:streak', 'hiveforum')]);
-        $this->assertEquals(transform::date(3000 * WEEKSECS), $streak->lastactiveweek);
+        $this->assertEquals(transform::date(api::get_week_start(3000)), $streak->lastactiveweek);
     }
 
     public function test_delete_for_user_wipes_posts_and_keeps_others(): void {

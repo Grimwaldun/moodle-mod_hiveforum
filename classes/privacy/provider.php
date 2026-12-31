@@ -241,7 +241,7 @@ class provider implements
                     'currentstreak' => $streak->currentstreak,
                     'beststreak' => $streak->beststreak,
                     // Stored as a number of weeks since the epoch: export the first day of that week.
-                    'lastactiveweek' => transform::date($streak->lastactiveweek * WEEKSECS),
+                    'lastactiveweek' => transform::date(\mod_hiveforum\local\api::get_week_start((int) $streak->lastactiveweek)),
                 ]);
             }
 

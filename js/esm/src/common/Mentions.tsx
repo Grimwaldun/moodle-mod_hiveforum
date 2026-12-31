@@ -48,23 +48,34 @@ const TOKEN = /@\[([^\]\r\n]{1,100})\]\(user:(\d{1,10})\)/gu;
 /** Name as stored in a token: brackets, parentheses and line breaks removed. */
 const tokenName = (fullname: string): string => fullname.replace(/[[\]()\r\n]/g, '').trim();
 
-/** People mentioned in the text being edited: display name => user id. */
-export type MentionMap = Map<string, number>;
+/** People mentioned in the text being edited: label shown after "@" => person. */
+export type MentionMap = Map<string, {id: number; name: string}>;
+
+/**
+ * Remember a person and return the label that stands for them in the text: their name, followed
+ * by a number when somebody else with the same name is already mentioned ("Marie Martin (2)").
+ */
+export function addPerson(known: MentionMap, name: string, id: number): string {
+    let label = name;
+    for (let n = 2; known.has(label) && known.get(label)?.id !== id; n++) {
+        label = `${name} (${n})`;
+    }
+    known.set(label, {id, name});
+    return label;
+}
 
 /** "@[Name](user:id)" tokens => "@Name", and the people they refer to. */
 export function tokensToDisplay(text: string): {text: string; known: MentionMap} {
     const known: MentionMap = new Map();
     const display = text.replace(TOKEN, (_all, name: string, id: string) => {
-        const clean = name.trim();
-        known.set(clean, Number(id));
-        return `@${clean}`;
+        return `@${addPerson(known, name.trim(), Number(id))}`;
     });
     return {text: display, known};
 }
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** "@Name" => "@[Name](user:id)" for every person chosen in the list (longest names first). */
+/** "@Label" => "@[Name](user:id)" for every person chosen in the list (longest labels first). */
 export function displayToTokens(text: string, known: MentionMap): string {
     const names = [...known.keys()].filter(Boolean).sort((a, b) => b.length - a.length);
     if (!names.length) {
@@ -74,7 +85,10 @@ export function displayToTokens(text: string, known: MentionMap): string {
         `(^|[^\\p{L}\\p{N}_@\\]])@(${names.map(escapeRegExp).join('|')})(?![\\p{L}\\p{N}_])(?!\\]\\(user:)`,
         'gu'
     );
-    return text.replace(pattern, (_all, before: string, name: string) => `${before}@[${name}](user:${known.get(name)})`);
+    return text.replace(pattern, (_all, before: string, label: string) => {
+        const person = known.get(label);
+        return `${before}@[${person?.name}](user:${person?.id})`;
+    });
 }
 
 interface Options {
@@ -82,8 +96,8 @@ interface Options {
     textareaRef: RefObject<HTMLTextAreaElement | null>;
     value: string;
     setValue: (value: string) => void;
-    /** Called when someone is chosen in the list. */
-    onMention: (name: string, userid: number) => void;
+    /** Called when someone is chosen in the list; returns the label to insert after "@". */
+    onMention: (name: string, userid: number) => string;
 }
 
 export function useMentions({source, textareaRef, value, setValue, onMention}: Options) {
@@ -140,10 +154,8 @@ export function useMentions({source, textareaRef, value, setValue, onMention}: O
     const choose = useCallback((user: User) => {
         const el = textareaRef.current;
         const caret = el ? el.selectionStart : value.length;
-        const name = tokenName(user.fullname);
-        const token = `@${name} `;
+        const token = `@${onMention(tokenName(user.fullname), user.id)} `;
         const next = value.slice(0, start) + token + value.slice(caret);
-        onMention(name, user.id);
         setValue(next);
         close();
         window.requestAnimationFrame(() => {

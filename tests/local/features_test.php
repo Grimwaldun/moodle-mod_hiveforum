@@ -153,12 +153,12 @@ final class features_test extends \core_external\tests\externallib_testcase {
         $this->assertEquals([12, 5], mentions::extract_userids('Hi @[A](user:12), @[B](user:5) and @[A](user:12)'));
         $this->assertEquals('Hi @Ann!', mentions::to_text('Hi @[Ann](user:3)!'));
         $ann = $this->getDataGenerator()->create_user(['firstname' => 'Ann (R&D)', 'lastname' => "O'Neil"]);
-        $html = mentions::render("Hi @[Ann R&amp;D O'Neil](user:{$ann->id})", (int) FORMAT_HTML, 7);
+        $html = mentions::to_editor("Hi @[Ann R&amp;D O'Neil](user:{$ann->id})", 7);
         $this->assertStringContainsString('class="hf-mention"', $html);
         $this->assertStringContainsString('R&amp;D', $html);
 
         // The name is not the one of that user, or there is no such user: no link, and no markup.
-        $html = mentions::render("Hi @[<b>Head teacher</b>](user:{$ann->id}) @[Ann](user:0)", (int) FORMAT_HTML, 7);
+        $html = mentions::to_editor("Hi @[<b>Head teacher</b>](user:{$ann->id}) @[Ann](user:0)", 7);
         $this->assertStringNotContainsString('hf-mention', $html);
         $this->assertStringNotContainsString('<b>', $html);
         $this->assertStringContainsString('Head teacher', $html);
@@ -374,5 +374,125 @@ final class features_test extends \core_external\tests\externallib_testcase {
         $unanswered = api::get_discussions($forum, (int) $this->teacher->id, 'unanswered')['discussions'];
         $this->assertEquals([(int) $quiet->id], array_map(fn($d) => (int) $d->id, $unanswered));
         $this->assertEquals(1, api::get_filter_counts($forum, (int) $this->teacher->id)['unanswered']);
+    }
+
+    public function test_notification_content(): void {
+        global $CFG, $DB;
+        make_writable_directory($CFG->dataroot . '/lang/fr');
+        file_put_contents(
+            $CFG->dataroot . '/lang/fr/langconfig.php',
+            "<?php\n\$string['thislanguage'] = 'Français';\n\$string['parentlanguage'] = '';\n"
+        );
+        get_string_manager()->reset_caches();
+        $DB->set_field('user', 'lang', 'fr', ['id' => $this->bob->id]);
+
+        $forum = $this->forum(['name' => 'Q & A', 'subscriptionmode' => subscriptions::FORCED]);
+        $this->setUser($this->alice);
+        $d = api::create_discussion(
+            forum::from_cmid($forum->get_cmid()),
+            (int) $this->alice->id,
+            'Rock & Roll',
+            '<p><img src="@@PLUGINFILE@@/a.png" alt="a"></p>',
+            FORMAT_HTML,
+            false
+        );
+        $sink = $this->redirectMessages();
+        $this->runAdhocTasks();
+        $message = null;
+        foreach ($sink->get_messages() as $candidate) {
+            if ((int) $candidate->useridto === (int) $this->bob->id) {
+                $message = $candidate;
+            }
+        }
+        $this->assertNotNull($message);
+
+        // Written in the language of bob, and the language of the task is restored.
+        $a = (object) ['author' => fullname($this->alice), 'discussion' => 'Rock & Roll', 'forum' => 'Q & A'];
+        $manager = get_string_manager();
+        $expected = $manager->get_string('notifynewdiscussionsubject', 'hiveforum', $a, 'fr');
+        $this->assertNotEquals($manager->get_string('notifynewdiscussionsubject', 'hiveforum', $a, 'en'), $expected);
+        $this->assertEquals($expected, $message->subject);
+        $this->assertEquals('en', current_language());
+
+        // Plain text in the subject, escaped in the HTML version.
+        $this->assertStringContainsString('Rock & Roll', $message->subject);
+        $this->assertStringContainsString('Rock &amp; Roll', $message->fullmessagehtml);
+        $this->assertStringNotContainsString('&amp;amp;', $message->fullmessagehtml);
+
+        // Images open without a session, with the key of the recipient.
+        $key = get_user_key('core_files', $this->bob->id);
+        $this->assertStringContainsString(
+            "/tokenpluginfile.php/$key/{$forum->context->id}/mod_hiveforum/post/{$d->firstpost}/a.png",
+            $message->fullmessagehtml
+        );
+        $this->assertStringNotContainsString('@@PLUGINFILE@@', $message->fullmessagehtml);
+    }
+
+    public function test_mentions_in_full_editor(): void {
+        $id = (int) $this->bob->id;
+        $name = s(fullname($this->bob));
+        $message = "<p>Hi @[$name](user:$id)!</p>";
+
+        $shown = mentions::to_editor($message, (int) $this->course->id);
+        $this->assertStringNotContainsString("(user:$id)", $shown);
+        $this->assertStringContainsString('hf-mention', $shown);
+        $this->assertEquals($message, mentions::from_editor($shown));
+
+        // The editor may reorder the attributes. Other links are left alone.
+        $url = "https://example.com/user/view.php?course=2&amp;id=$id";
+        $this->assertEquals("@[Bob](user:$id)", mentions::from_editor("<a href=\"$url\" class=\"hf-mention\">@Bob</a>"));
+        $link = "<a href=\"$url\">@Bob</a>";
+        $this->assertEquals($link, mentions::from_editor($link));
+    }
+
+    public function test_mentions_in_code_and_links_are_plain_text(): void {
+        $id = (int) $this->bob->id;
+        $name = fullname($this->bob);
+        $token = "@[$name](user:$id)";
+        $format = fn(string $message, int $format): string => mentions::format(
+            $message,
+            $format,
+            (int) $this->course->id,
+            ['context' => \context_course::instance($this->course->id)]
+        );
+
+        $html = $format("Hi $token and `$token`\n\n```\n$token\n```\n\n**$token**", (int) FORMAT_MARKDOWN);
+        $this->assertEquals(2, substr_count($html, '<a class="hf-mention"'));
+        $this->assertMatchesRegularExpression('~<code>@' . preg_quote(s($name), '~') . '</code>~', $html);
+        $this->assertStringNotContainsString('&lt;a', $html);
+        $this->assertStringNotContainsString('hfmention', $html);
+        $this->assertStringNotContainsString('(user:', $html);
+
+        // Neither in an attribute, nor inside another link.
+        $html = $format("<p title=\"$token\"><a href=\"https://example.com\">$token</a></p>", (int) FORMAT_HTML);
+        $this->assertStringNotContainsString('hf-mention', $html);
+        $this->assertStringContainsString('>@' . s($name) . '</a>', $html);
+
+        // The name of somebody else is not linked, and cannot inject anything.
+        $html = $format("@[Head teacher](user:$id) @[<img src=x onerror=alert(1)>](user:$id)", (int) FORMAT_MARKDOWN);
+        $this->assertStringNotContainsString('hf-mention', $html);
+        $this->assertStringNotContainsString('<img', $html);
+    }
+
+    public function test_get_followed_matches_is_following(): void {
+        foreach ([subscriptions::OPTIONAL, subscriptions::FORCED, subscriptions::AUTO, subscriptions::DISABLED] as $mode) {
+            $forum = $this->forum(['subscriptionmode' => $mode]);
+            $ids = [];
+            foreach ([$this->alice, $this->bob, $this->teacher] as $author) {
+                $ids[] = (int) $this->start($forum, $author)->id;
+            }
+            $userids = array_map(fn($u) => (int) $u->id, [$this->alice, $this->bob, $this->teacher]);
+            if (in_array($mode, [subscriptions::OPTIONAL, subscriptions::AUTO], true)) {
+                subscriptions::set_forum_subscription($forum, $userids[0], $mode === subscriptions::OPTIONAL);
+            }
+            subscriptions::set_following($forum, $ids[1], $userids[0], false);
+            subscriptions::set_following($forum, $ids[0], $userids[1], false);
+
+            $followed = subscriptions::get_followed($forum, $ids, $userids);
+            foreach ($userids as $userid) {
+                $expected = array_filter($ids, fn($id) => subscriptions::is_following($forum, $id, $userid));
+                $this->assertEquals(array_values($expected), $followed[$userid], "Mode $mode");
+            }
+        }
     }
 }

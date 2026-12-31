@@ -102,7 +102,7 @@ function DiscussionCard({ discussion: d, activeTag, onTag }) {
         lineNumber: 56,
         columnNumber: 17
       }, this),
-      /* @__PURE__ */ jsxDEV("h3", { className: "hf-card__title", id: `hf-d-${d.id}`, children: [
+      /* @__PURE__ */ jsxDEV("h2", { className: "hf-card__title", id: `hf-d-${d.id}`, children: [
         d.unread && /* @__PURE__ */ jsxDEV("span", { className: "hf-dot", title: t("unreadactivity"), children: /* @__PURE__ */ jsxDEV("span", { className: "visually-hidden", children: t("unreadactivity") }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/forum/DiscussionCard.tsx",
           lineNumber: 68,

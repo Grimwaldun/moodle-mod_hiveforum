@@ -163,7 +163,7 @@ final class exporter {
         }
         $this->preload_users($userids);
 
-        $groups = $this->forum->get_groupmode() !== NOGROUPS ? $this->forum->get_all_groups() : [];
+        $groups = $this->forum->get_groupmode() !== NOGROUPS ? $this->forum->get_all_groups(false) : [];
         $result = [];
         foreach ($discussions as $d) {
             $id = (int) $d->id;
@@ -268,7 +268,7 @@ final class exporter {
         $forum = $this->forum;
         $tags = api::get_tags([(int) $discussion->id])[(int) $discussion->id];
         $groupid = (int) ($discussion->groupid ?? 0);
-        $groupname = $groupid && $forum->get_groupmode() !== NOGROUPS ? ($forum->get_all_groups()[$groupid] ?? '') : '';
+        $groupname = $groupid && $forum->get_groupmode() !== NOGROUPS ? ($forum->get_all_groups(false)[$groupid] ?? '') : '';
         $mode = subscriptions::get_mode($forum);
         return [
             'id' => (int) $discussion->id,
@@ -333,13 +333,13 @@ final class exporter {
             $message = $OUTPUT->render_from_template('mod_hiveforum/deleted_content', []);
         } else {
             $this->mentionnames += mentions::get_names([$message], $this->mentionnames);
-            $message = mentions::render(
+            $message = mentions::format(
                 $message,
                 (int) $post->messageformat,
                 (int) $forum->course->id,
+                ['context' => $context],
                 $this->mentionnames
             );
-            $message = format_text($message, (int) $post->messageformat, ['context' => $context]);
         }
 
         $canedit = $forum->can_edit_post($post);
@@ -395,7 +395,7 @@ final class exporter {
     public function capabilities(): array {
         $forum = $this->forum;
         $targets = [];
-        foreach ($forum->get_post_targets() as $id => $name) {
+        foreach ($forum->get_post_targets(false) as $id => $name) {
             $targets[] = ['id' => (int) $id, 'name' => (string) $name];
         }
         return [

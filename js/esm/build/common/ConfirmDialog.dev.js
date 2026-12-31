@@ -53,7 +53,7 @@ function ConfirmDialog({ open, title, message, confirmLabel, danger = false, onC
           columnNumber: 17
         }, this),
         /* @__PURE__ */ jsxDEV("div", { className: "hf-dialog__actions", children: [
-          /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-secondary", onClick: onClose, children: t("cancel") }, void 0, false, {
+          /* @__PURE__ */ jsxDEV("button", { type: "button", className: "btn btn-secondary", onClick: onClose, autoFocus: danger, children: t("cancel") }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/common/ConfirmDialog.tsx",
             lineNumber: 75,
             columnNumber: 21
@@ -67,7 +67,7 @@ function ConfirmDialog({ open, title, message, confirmLabel, danger = false, onC
                 onConfirm();
                 onClose();
               },
-              autoFocus: true,
+              autoFocus: !danger,
               children: confirmLabel
             },
             void 0,
