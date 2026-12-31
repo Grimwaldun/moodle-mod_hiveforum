@@ -83,7 +83,10 @@ final class mentions {
     }
 
     /**
-     * Replace mention tokens by profile links (before format_text).
+     * Format a message (format_text) and turn its mentions into profile links.
+     *
+     * Tokens are swapped for neutral words during the formatting, then replaced in the resulting HTML:
+     * a mention written in a code block, a link or an attribute stays plain text.
      *
      * The name comes from the message, so it is only linked when it is really the name of that user:
      * nobody can show "@Head teacher" with a link to somebody else. Otherwise it stays plain text.
@@ -91,27 +94,114 @@ final class mentions {
      * @param string $message
      * @param int $format
      * @param int $courseid
+     * @param array $options options of format_text()
      * @param array|null $names user id => names, result of get_names(), loaded when null
+     * @return string HTML
+     */
+    public static function format(string $message, int $format, int $courseid, array $options, ?array $names = null): string {
+        $names ??= self::get_names([$message]);
+        $marker = 'hfmention' . bin2hex(random_bytes(8)) . 'n';
+        $found = [];
+        $message = preg_replace_callback(self::PATTERN, function (array $m) use (&$found, $marker): string {
+            $found[] = [self::decode_name($m[1]), (int) $m[2]];
+            return $marker . (count($found) - 1) . 'z';
+        }, $message);
+        $html = format_text($message, $format, $options);
+        if (!$found) {
+            return $html;
+        }
+
+        $depth = 0; // Number of open elements in which a link is not wanted.
+        $parts = preg_split('~(<[^>]*>)~', $html, -1, PREG_SPLIT_DELIM_CAPTURE);
+        foreach ($parts as $i => $part) {
+            $istag = $i % 2 === 1;
+            if ($istag && preg_match('~^<(/?)(?:a|code|pre)\b~i', $part, $tag)) {
+                $depth = max(0, $depth + ($tag[1] === '' ? 1 : -1));
+            }
+            $parts[$i] = preg_replace_callback(
+                "~{$marker}(\d+)z~",
+                function (array $m) use ($found, $names, $courseid, $istag, $depth): string {
+                    [$name, $userid] = $found[(int) $m[1]];
+                    return $istag || $depth ? s('@' . $name) : self::link($name, $userid, $courseid, $names);
+                },
+                $part
+            );
+        }
+        return implode('', $parts);
+    }
+
+    /**
+     * Name of a token as plain text (the rich text editor encodes "&").
+     *
+     * @param string $name
      * @return string
      */
-    public static function render(string $message, int $format, int $courseid, ?array $names = null): string {
-        $names ??= self::get_names([$message]);
-        return preg_replace_callback(self::PATTERN, function (array $m) use ($format, $courseid, $names): string {
-            $name = trim($m[1]);
-            if ($format !== (int) FORMAT_PLAIN) {
-                $name = html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8'); // The rich text editor encodes "&".
-            }
-            if ($format !== (int) FORMAT_PLAIN && !in_array($name, $names[(int) $m[2]] ?? [], true)) {
-                return '@' . s($name);
-            }
-            if ($format === (int) FORMAT_PLAIN) {
-                return '@' . $name;
-            }
-            global $OUTPUT;
-            $href = (new url('/user/view.php', ['id' => (int) $m[2], 'course' => $courseid]))->out(false);
-            // Trimmed: the link sits in the middle of a sentence.
-            return trim($OUTPUT->render_from_template('mod_hiveforum/mention', ['url' => $href, 'name' => $name]));
-        }, $message);
+    private static function decode_name(string $name): string {
+        return html_entity_decode(trim($name), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /**
+     * Link to the profile of a mentioned user, or only the name when it is not the name of that user.
+     *
+     * @param string $name plain text
+     * @param int $userid
+     * @param int $courseid
+     * @param array $names user id => names
+     * @return string HTML
+     */
+    private static function link(string $name, int $userid, int $courseid, array $names): string {
+        global $OUTPUT;
+        if (!in_array($name, $names[$userid] ?? [], true)) {
+            return s('@' . $name);
+        }
+        $href = (new url('/user/view.php', ['id' => $userid, 'course' => $courseid]))->out(false);
+        // Trimmed: the link sits in the middle of a sentence.
+        return trim($OUTPUT->render_from_template('mod_hiveforum/mention', ['url' => $href, 'name' => $name]));
+    }
+
+    /**
+     * Prepare an HTML message for the rich text editor: mentions are shown as links, not as tokens.
+     *
+     * @param string $message
+     * @param int $courseid
+     * @return string
+     */
+    public static function to_editor(string $message, int $courseid): string {
+        $names = self::get_names([$message]);
+        return preg_replace_callback(
+            self::PATTERN,
+            fn(array $m): string => self::link(self::decode_name($m[1]), (int) $m[2], $courseid, $names),
+            $message
+        );
+    }
+
+    /**
+     * Change the user ids of the mentions (restored courses).
+     *
+     * @param string $message
+     * @param callable $map old user id => new user id, 0 when the user is unknown
+     * @return string
+     */
+    public static function map_userids(string $message, callable $map): string {
+        return preg_replace_callback(
+            self::PATTERN,
+            fn(array $m): string => "@[{$m[1]}](user:" . (int) $map((int) $m[2]) . ')',
+            $message
+        );
+    }
+
+    /**
+     * Turn the mention links of the rich text editor back into tokens (reverse of to_editor()).
+     *
+     * @param string $html
+     * @return string
+     */
+    public static function from_editor(string $html): string {
+        return preg_replace_callback('~<a\b([^>]*)>@([^<\[\]\r\n]{1,100})</a>~iu', function (array $m): string {
+            $ismention = preg_match('~\bclass="[^"]*\bhf-mention\b[^"]*"~i', $m[1])
+                && preg_match('~\bhref="[^"]*/user/view\.php\?(?:[^"]*?(?:&amp;|&))?id=(\d{1,10})\b[^"]*"~i', $m[1], $id);
+            return $ismention ? "@[{$m[2]}](user:{$id[1]})" : $m[0];
+        }, $html) ?? $html;
     }
 
     /**

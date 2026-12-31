@@ -47,6 +47,7 @@ The compiled `js/esm/build/` files are shipped with the plugin: nothing to build
 | **Engagement report** | by period and by group: indicators, posts per week, sortable and exportable (CSV, Excel…) per-participant table |
 | **Gamification** | 🔥 streak of consecutive weeks with a contribution (in the header and next to the name), "Teacher" badge |
 | **Moderation** | pin, edit or delete any post, rename and re-tag a discussion; authors can change their own posts only during the editing time (`mod_hiveforum/maxeditingtime`, 30 min by default), and no longer once accepted as the answer |
+| **Anti-spam** | site limits on posts per minute (`mod_hiveforum/maxpostsperminute`, 5 by default) and characters per message (`mod_hiveforum/maxmessagelength`, 20,000 by default); 0 removes a limit, moderators are not limited |
 | **Accessibility** | keyboard navigation, `aria-pressed` / `aria-live`, visible focus, `prefers-reduced-motion`, server-side `<noscript>` rendering |
 | **Theming** | theme colors (`--bs-*`), Moodle dark mode (`data-bs-theme="dark"`), responsive |
 
@@ -60,7 +61,7 @@ hiveforum/
 │   ├── local/forum.php         Loaded activity (instance, cm, context) + ALL permission checks
 │   ├── local/api.php           Business logic (read/write), no N+1 queries
 │   ├── local/exporter.php      Data formatting for React and for web services
-│   ├── external/*.php          11 AJAX web services (core_external), shared structures
+│   ├── external/*.php          14 AJAX web services (core_external), shared structures
 │   ├── output/                 forum_page / thread_page (react_component_renderable), renderer, strings
 │   ├── privacy/provider.php    Privacy API (GDPR): export, deletion
 │   ├── task/notify_followers.php

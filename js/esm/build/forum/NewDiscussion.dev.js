@@ -10,6 +10,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useEffect, useId, useRef, useState } from "react";
+import config from "@moodle/lms/core/config";
 import Composer from "@moodle/lms/mod_hiveforum/common/Composer";
 import Icon from "@moodle/lms/mod_hiveforum/common/Icon";
 import { useStrings } from "@moodle/lms/mod_hiveforum/common/i18n";
@@ -35,7 +36,45 @@ function NewDiscussion({
   const [groupid, setGroupid] = useState(() => targets.some((g) => g.id === activegroup) ? activegroup : targets[0]?.id ?? 0);
   const [tags, setTags] = useState([]);
   const [titleError, setTitleError] = useState(false);
+  const typesRef = useRef(null);
   useEffect(() => titleRef.current?.focus(), []);
+  const onTypeKeyDown = /* @__PURE__ */ __name((e) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+      return;
+    }
+    e.preventDefault();
+    const question = !isquestion;
+    setIsquestion(question);
+    typesRef.current?.querySelectorAll('[role="radio"]')[question ? 1 : 0]?.focus();
+  }, "onTypeKeyDown");
+  const openFullEditor = /* @__PURE__ */ __name((e, message) => {
+    const typed = message.trim() || name.trim() || tags.length > 0 || isquestion && posttypes.length > 1;
+    if (!typed || e.ctrlKey || e.metaKey || e.shiftKey) {
+      return;
+    }
+    e.preventDefault();
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = fulleditorurl;
+    const fields = {
+      sesskey: config.sesskey,
+      prefill: "1",
+      prefillname: name,
+      prefillmessage: message,
+      prefilltags: tags.join(","),
+      prefillquestion: isquestion ? "1" : "0",
+      prefillgroup: String(groupid)
+    };
+    for (const [key, value] of Object.entries(fields)) {
+      const field = document.createElement("textarea");
+      field.name = key;
+      field.value = value;
+      form.append(field);
+    }
+    form.hidden = true;
+    document.body.append(form);
+    form.submit();
+  }, "openFullEditor");
   const submit = /* @__PURE__ */ __name(async (message) => {
     if (!name.trim()) {
       setTitleError(true);
@@ -55,98 +94,114 @@ function NewDiscussion({
       /* @__PURE__ */ jsxDEV("h2", { id: `${titleId}-heading`, className: "hf-newdiscussion__heading", children: [
         /* @__PURE__ */ jsxDEV(Icon, { name: "sparkles", size: 18 }, void 0, false, {
           fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-          lineNumber: 83,
+          lineNumber: 123,
           columnNumber: 21
         }, this),
         " ",
         t("newdiscussion")
       ] }, void 0, true, {
         fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-        lineNumber: 82,
+        lineNumber: 122,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV("button", { type: "button", className: "hf-iconbtn", onClick: onClose, "aria-label": t("close"), children: /* @__PURE__ */ jsxDEV(Icon, { name: "x" }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-        lineNumber: 86,
+        lineNumber: 126,
         columnNumber: 21
       }, this) }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-        lineNumber: 85,
+        lineNumber: 125,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-      lineNumber: 81,
+      lineNumber: 121,
       columnNumber: 13
     }, this),
-    posttypes.length > 1 && /* @__PURE__ */ jsxDEV("div", { className: "hf-segmented", role: "radiogroup", "aria-label": t("discussiontype"), children: [
-      /* @__PURE__ */ jsxDEV(
-        "button",
-        {
-          type: "button",
-          role: "radio",
-          "aria-checked": !isquestion,
-          className: !isquestion ? "is-active" : "",
-          onClick: () => setIsquestion(false),
-          children: [
-            /* @__PURE__ */ jsxDEV(Icon, { name: "chat", size: 16 }, void 0, false, {
+    posttypes.length > 1 && /* @__PURE__ */ jsxDEV(
+      "div",
+      {
+        className: "hf-segmented",
+        role: "radiogroup",
+        "aria-label": t("discussiontype"),
+        ref: typesRef,
+        onKeyDown: onTypeKeyDown,
+        children: [
+          /* @__PURE__ */ jsxDEV(
+            "button",
+            {
+              type: "button",
+              role: "radio",
+              "aria-checked": !isquestion,
+              tabIndex: isquestion ? -1 : 0,
+              className: !isquestion ? "is-active" : "",
+              onClick: () => setIsquestion(false),
+              children: [
+                /* @__PURE__ */ jsxDEV(Icon, { name: "chat", size: 16 }, void 0, false, {
+                  fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
+                  lineNumber: 135,
+                  columnNumber: 21
+                }, this),
+                " ",
+                t("typediscussion")
+              ]
+            },
+            void 0,
+            true,
+            {
               fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-              lineNumber: 94,
-              columnNumber: 21
-            }, this),
-            " ",
-            t("typediscussion")
-          ]
-        },
-        void 0,
-        true,
-        {
-          fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-          lineNumber: 92,
-          columnNumber: 17
-        },
-        this
-      ),
-      /* @__PURE__ */ jsxDEV(
-        "button",
-        {
-          type: "button",
-          role: "radio",
-          "aria-checked": isquestion,
-          className: isquestion ? "is-active" : "",
-          onClick: () => setIsquestion(true),
-          children: [
-            /* @__PURE__ */ jsxDEV(Icon, { name: "question", size: 16 }, void 0, false, {
+              lineNumber: 133,
+              columnNumber: 17
+            },
+            this
+          ),
+          /* @__PURE__ */ jsxDEV(
+            "button",
+            {
+              type: "button",
+              role: "radio",
+              "aria-checked": isquestion,
+              tabIndex: isquestion ? 0 : -1,
+              className: isquestion ? "is-active" : "",
+              onClick: () => setIsquestion(true),
+              children: [
+                /* @__PURE__ */ jsxDEV(Icon, { name: "question", size: 16 }, void 0, false, {
+                  fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
+                  lineNumber: 139,
+                  columnNumber: 21
+                }, this),
+                " ",
+                t("typequestion")
+              ]
+            },
+            void 0,
+            true,
+            {
               fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-              lineNumber: 98,
-              columnNumber: 21
-            }, this),
-            " ",
-            t("typequestion")
-          ]
-        },
-        void 0,
-        true,
-        {
-          fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-          lineNumber: 96,
-          columnNumber: 17
-        },
-        this
-      )
-    ] }, void 0, true, {
-      fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-      lineNumber: 91,
-      columnNumber: 13
-    }, this),
+              lineNumber: 137,
+              columnNumber: 17
+            },
+            this
+          )
+        ]
+      },
+      void 0,
+      true,
+      {
+        fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
+        lineNumber: 131,
+        columnNumber: 13
+      },
+      this
+    ),
     /* @__PURE__ */ jsxDEV("p", { className: "hf-newdiscussion__help", children: isquestion ? t("typequestion_help") : t("typediscussion_help") }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-      lineNumber: 102,
+      lineNumber: 143,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("label", { htmlFor: titleId, className: "visually-hidden", children: t("discussiontitle") }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-      lineNumber: 104,
+      lineNumber: 145,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -168,44 +223,44 @@ function NewDiscussion({
       false,
       {
         fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-        lineNumber: 105,
+        lineNumber: 146,
         columnNumber: 13
       },
       this
     ),
     titleError && /* @__PURE__ */ jsxDEV("p", { className: "hf-field-error", children: t("errornameempty") }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-      lineNumber: 118,
+      lineNumber: 159,
       columnNumber: 28
     }, this),
     targets.length > 0 && /* @__PURE__ */ jsxDEV("label", { className: "hf-target", children: [
       /* @__PURE__ */ jsxDEV(Icon, { name: "users2", size: 15 }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-        lineNumber: 122,
+        lineNumber: 163,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV("span", { children: t("postto") }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-        lineNumber: 123,
+        lineNumber: 164,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV("select", { value: groupid, onChange: (e) => setGroupid(Number(e.target.value)), disabled: targets.length === 1, children: targets.map((g) => /* @__PURE__ */ jsxDEV("option", { value: g.id, children: g.name }, g.id, false, {
         fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-        lineNumber: 125,
+        lineNumber: 166,
         columnNumber: 45
       }, this)) }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-        lineNumber: 124,
+        lineNumber: 165,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-      lineNumber: 121,
+      lineNumber: 162,
       columnNumber: 17
     }, this),
     allowtags && /* @__PURE__ */ jsxDEV(TagInput, { tags, onChange: setTags, suggestions }, void 0, false, {
       fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-      lineNumber: 130,
+      lineNumber: 171,
       columnNumber: 27
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -219,17 +274,17 @@ function NewDiscussion({
         onCancel: onClose,
         user,
         mentions: { cmid, discussionid: 0 },
-        extra: /* @__PURE__ */ jsxDEV("a", { className: "hf-fulleditor", href: fulleditorurl, children: [
+        extra: (getMessage) => /* @__PURE__ */ jsxDEV("a", { className: "hf-fulleditor", href: fulleditorurl, onClick: (e) => openFullEditor(e, getMessage()), children: [
           /* @__PURE__ */ jsxDEV(Icon, { name: "expand", size: 14 }, void 0, false, {
             fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-            lineNumber: 143,
+            lineNumber: 184,
             columnNumber: 25
           }, this),
           " ",
           t("fulleditor")
         ] }, void 0, true, {
           fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-          lineNumber: 142,
+          lineNumber: 183,
           columnNumber: 21
         }, this)
       },
@@ -237,14 +292,14 @@ function NewDiscussion({
       false,
       {
         fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-        lineNumber: 132,
+        lineNumber: 173,
         columnNumber: 13
       },
       this
     )
   ] }, void 0, true, {
     fileName: "public/mod/hiveforum/js/esm/src/forum/NewDiscussion.tsx",
-    lineNumber: 80,
+    lineNumber: 120,
     columnNumber: 9
   }, this);
 }

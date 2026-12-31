@@ -121,9 +121,13 @@ function ForumView(props: ForumProps) {
 
     const loadMore = useCallback(() => {
         const next = page + 1;
+        const current = requestId.current;
         setLoadingMore(true);
         getDiscussions({cmid, filter, search, tag, sort, page: next, groupid: props.groupid})
             .then((result) => {
+                if (current !== requestId.current) {
+                    return; // The filter, search or sort changed in the meantime.
+                }
                 setDiscussions((prev) => {
                     const known = new Set(prev.map((d) => d.id));
                     return [...prev, ...result.discussions.filter((d) => !known.has(d.id))];
@@ -155,7 +159,7 @@ function ForumView(props: ForumProps) {
 
     return (
         <div className="hf hf-forum">
-            <header className="hf-hero">
+            <div className="hf-hero">
                 <div className="hf-hero__stats">
                     <span className="hf-stat"><Icon name="layers" size={16} />
                         <strong>{stats.discussions}</strong> {t.plural(stats.discussions, 'stat_discussion', 'stat_discussions')}
@@ -187,7 +191,7 @@ function ForumView(props: ForumProps) {
                         </button>
                     )}
                 </div>
-            </header>
+            </div>
 
             {composing && (
                 <NewDiscussion
@@ -298,7 +302,7 @@ function ForumView(props: ForumProps) {
                                 <path className="hf-hex hf-hex--c" d="M60 40l26 15v30L60 100 34 85V55z" />
                             </svg>
                         </div>
-                        <h3 className="hf-empty__title">{hasQuery ? t('emptyresults') : t('emptydiscussions')}</h3>
+                        <h2 className="hf-empty__title">{hasQuery ? t('emptyresults') : t('emptydiscussions')}</h2>
                         <p className="hf-empty__text">{hasQuery ? t('emptyresults_help') : t('emptydiscussions_help')}</p>
                         {hasQuery ? (
                             <button type="button" className="btn btn-outline-secondary" onClick={() => {

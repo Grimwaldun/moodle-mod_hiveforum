@@ -44,12 +44,15 @@ class thread_page implements \core\output\renderable, react_component_renderable
      *
      * @param forum $forum
      * @param stdClass $discussion
+     * @param string $cleardraft key of a browser draft that has just been published, empty for none
      */
     public function __construct(
         /** @var forum */
         private readonly forum $forum,
         /** @var stdClass */
         private readonly stdClass $discussion,
+        /** @var string */
+        private readonly string $cleardraft = '',
     ) {
     }
 
@@ -86,6 +89,7 @@ class thread_page implements \core\output\renderable, react_component_renderable
             'capabilities' => $exporter->capabilities(),
             'currentuser' => isloggedin() && !isguestuser() ? $exporter->user((int) $USER->id) : null,
             'pollinterval' => self::POLL_INTERVAL,
+            'cleardraft' => $this->cleardraft,
             'strings' => strings::get(),
         ];
         return $this->props;

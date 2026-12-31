@@ -40,17 +40,26 @@ final class notifier {
      * @return bool
      */
     public static function can_receive(forum $forum, stdClass $discussion, $user): bool {
+        return self::can_receive_from_forum($forum, $user) && $forum->can_see_discussion($discussion, (int) $user->id);
+    }
+
+    /**
+     * Part of can_receive() that does not depend on the discussion.
+     *
+     * @param forum $forum
+     * @param stdClass|false|null $user full user record
+     * @return bool
+     */
+    public static function can_receive_from_forum(forum $forum, $user): bool {
         if (!$user || !empty($user->deleted) || !empty($user->suspended) || isguestuser($user)) {
             return false;
         }
         $cm = get_fast_modinfo($forum->course, $user->id)->get_cm($forum->get_cmid());
-        return $cm->uservisible
-            && has_capability('mod/hiveforum:view', $forum->context, $user)
-            && $forum->can_see_discussion($discussion, (int) $user->id);
+        return $cm->uservisible && has_capability('mod/hiveforum:view', $forum->context, $user);
     }
 
     /**
-     * Send one notification about a post.
+     * Send one notification about a post, written in the language of the recipient.
      *
      * @param forum $forum
      * @param stdClass $discussion
@@ -67,21 +76,62 @@ final class notifier {
         stdClass $user,
         string $kind
     ): void {
+        global $CFG;
+
+        $previouslang = force_current_language($user->lang ?: $CFG->lang);
+        try {
+            message_send(self::build_message($forum, $discussion, $post, $author, $user, $kind));
+        } finally {
+            force_current_language($previouslang);
+        }
+    }
+
+    /**
+     * Write the notification, in the current language.
+     *
+     * @param forum $forum
+     * @param stdClass $discussion
+     * @param stdClass $post
+     * @param stdClass $author
+     * @param stdClass $user recipient
+     * @param string $kind 'reply', 'discussion' or 'mention'
+     * @return \core\message\message
+     */
+    private static function build_message(
+        forum $forum,
+        stdClass $discussion,
+        stdClass $post,
+        stdClass $author,
+        stdClass $user,
+        string $kind
+    ): \core\message\message {
         global $OUTPUT;
 
         $url = new url('/mod/hiveforum/discuss.php', ['d' => $discussion->id], 'p' . $post->id);
-        $discussionname = format_string($discussion->name, true, ['context' => $forum->context]);
-        $html = format_text(
-            mentions::render($post->message, (int) $post->messageformat, (int) $forum->course->id),
-            $post->messageformat,
+        // Like in mod_forum, the images carry a token of the recipient: mail clients are not logged in.
+        $message = file_rewrite_pluginfile_urls(
+            $post->message,
+            'pluginfile.php',
+            $forum->context->id,
+            'mod_hiveforum',
+            'post',
+            $post->id,
+            ['includetoken' => (int) $user->id]
+        );
+        $html = mentions::format(
+            $message,
+            (int) $post->messageformat,
+            (int) $forum->course->id,
             ['context' => $forum->context]
         );
-        $a = (object) [
+        // Names are escaped in the HTML version only: subjects and texts are not HTML.
+        $strings = fn(bool $escape): stdClass => (object) [
             'author' => fullname($author),
-            'discussion' => $discussionname,
-            'forum' => format_string($forum->instance->name, true, ['context' => $forum->context]),
+            'discussion' => format_string($discussion->name, true, ['context' => $forum->context, 'escape' => $escape]),
+            'forum' => format_string($forum->instance->name, true, ['context' => $forum->context, 'escape' => $escape]),
             'url' => $url->out(false),
         ];
+        $a = $strings(false);
         $prefix = match ($kind) {
             'mention' => 'notifymention',
             'discussion' => 'notifynewdiscussion',
@@ -98,13 +148,13 @@ final class notifier {
         $msg->fullmessage = get_string($prefix . 'text', 'hiveforum', $a) . "\n\n" . html_to_text($html);
         $msg->fullmessageformat = FORMAT_PLAIN;
         $msg->fullmessagehtml = $OUTPUT->render_from_template('mod_hiveforum/email_post', [
-            'intro' => get_string($prefix . 'html', 'hiveforum', $a),
+            'intro' => get_string($prefix . 'html', 'hiveforum', $strings(true)),
             'content' => $html,
         ]);
         $msg->smallmessage = get_string($prefix . 'small', 'hiveforum', $a);
         $msg->notification = 1;
         $msg->contexturl = $url->out(false);
-        $msg->contexturlname = $discussionname;
-        message_send($msg);
+        $msg->contexturlname = $a->discussion;
+        return $msg;
     }
 }

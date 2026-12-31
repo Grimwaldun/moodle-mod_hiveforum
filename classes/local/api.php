@@ -79,37 +79,53 @@ final class api {
         $params['readuser'] = $userid;
         $params['subuser'] = $userid;
 
-        $orderby = match ($sort) {
-            'newest' => 'x.timecreated DESC, x.id DESC',
-            'popular' => '(x.replycount + x.reactioncount) DESC, x.timemodified DESC',
-            'reactions' => 'x.reactioncount DESC, x.timemodified DESC',
-            'likes' => 'x.likecount DESC, x.reactioncount DESC, x.timemodified DESC',
-            'replies' => 'x.replycount DESC, x.timemodified DESC',
-            default => 'x.timemodified DESC, x.id DESC',
+        // Counters are only computed for the sorts that need them, in one pass over the forum.
+        $counters = match ($sort) {
+            'popular' => ['reply', 'reaction'],
+            'reactions' => ['reaction'],
+            'likes' => ['reaction', 'like'],
+            'replies' => ['reply'],
+            default => [],
         };
+        $orderby = match ($sort) {
+            'newest' => 'd.timecreated DESC, d.id DESC',
+            'popular' => '(COALESCE(creply.cnt, 0) + COALESCE(creaction.cnt, 0)) DESC, d.timemodified DESC, d.id DESC',
+            'reactions' => 'COALESCE(creaction.cnt, 0) DESC, d.timemodified DESC, d.id DESC',
+            'likes' => 'COALESCE(clike.cnt, 0) DESC, COALESCE(creaction.cnt, 0) DESC, d.timemodified DESC, d.id DESC',
+            'replies' => 'COALESCE(creply.cnt, 0) DESC, d.timemodified DESC, d.id DESC',
+            default => 'd.timemodified DESC, d.id DESC',
+        };
+        $joins = '';
+        $joinparams = [];
+        foreach ($counters as $counter) {
+            $from = $counter === 'reply' ? '' : 'JOIN {hiveforum_reactions} cr ON cr.postid = cp.id';
+            $only = match ($counter) {
+                'reply' => 'AND cp.id <> cd.firstpost',
+                'like' => "AND cr.reactiontype = 'like'",
+                default => '',
+            };
+            $joins .= " LEFT JOIN (SELECT cp.discussion, COUNT(1) AS cnt
+                                     FROM {hiveforum_posts} cp
+                                     JOIN {hiveforum_discussions} cd ON cd.id = cp.discussion
+                                          $from
+                                    WHERE cd.hiveforum = :c{$counter}forum $only
+                                 GROUP BY cp.discussion) c{$counter} ON c{$counter}.discussion = d.id";
+            $joinparams["c{$counter}forum"] = $forum->instance->id;
+        }
 
-        $sql = "SELECT x.*
-                  FROM (
-                        SELECT d.*,
-                               (SELECT COUNT(1) FROM {hiveforum_posts} p WHERE p.discussion = d.id) - 1 AS replycount,
-                               (SELECT COUNT(1)
-                                  FROM {hiveforum_reactions} r
-                                  JOIN {hiveforum_posts} rp ON rp.id = r.postid
-                                 WHERE rp.discussion = d.id) AS reactioncount,
-                               (SELECT COUNT(1)
-                                  FROM {hiveforum_reactions} lr
-                                  JOIN {hiveforum_posts} lp ON lp.id = lr.postid
-                                 WHERE lp.discussion = d.id AND lr.reactiontype = 'like') AS likecount,
-                               rd.timeread,
-                               CASE WHEN $followsql THEN 1 ELSE 0 END AS following
-                          FROM {hiveforum_discussions} d
-                     LEFT JOIN {hiveforum_reads} rd ON rd.discussion = d.id AND rd.userid = :readuser
-                     LEFT JOIN {hiveforum_subscriptions} s ON s.discussion = d.id AND s.userid = :subuser
-                         WHERE $where
-                       ) x
-              ORDER BY x.pinned DESC, $orderby";
+        $sql = "SELECT d.*, rd.timeread, CASE WHEN $followsql THEN 1 ELSE 0 END AS following
+                  FROM {hiveforum_discussions} d
+             LEFT JOIN {hiveforum_reads} rd ON rd.discussion = d.id AND rd.userid = :readuser
+             LEFT JOIN {hiveforum_subscriptions} s ON s.discussion = d.id AND s.userid = :subuser
+                       $joins
+                 WHERE $where
+              ORDER BY d.pinned DESC, $orderby";
 
-        $records = $DB->get_records_sql($sql, $params + $followparams, $page * $perpage, $perpage);
+        $records = $DB->get_records_sql($sql, $params + $followparams + $joinparams, $page * $perpage, $perpage);
+        $replycounts = self::get_reply_counts(array_map('intval', array_keys($records)));
+        foreach ($records as $record) {
+            $record->replycount = $replycounts[(int) $record->id];
+        }
 
         $countsql = "SELECT COUNT(1)
                        FROM {hiveforum_discussions} d
@@ -329,6 +345,29 @@ final class api {
     }
 
     /**
+     * Number of replies (opening post excluded) of several discussions.
+     *
+     * @param int[] $discussionids
+     * @return array<int, int> discussion id => replies
+     */
+    private static function get_reply_counts(array $discussionids): array {
+        global $DB;
+        $result = array_fill_keys($discussionids, 0);
+        if (!$discussionids) {
+            return $result;
+        }
+        [$insql, $params] = $DB->get_in_or_equal($discussionids);
+        $counts = $DB->get_records_sql_menu(
+            "SELECT discussion, COUNT(1) FROM {hiveforum_posts} WHERE discussion $insql GROUP BY discussion",
+            $params
+        );
+        foreach ($counts as $id => $count) {
+            $result[(int) $id] = max(0, (int) $count - 1);
+        }
+        return $result;
+    }
+
+    /**
      * Reaction totals per type for several discussions.
      *
      * @param int[] $discussionids
@@ -449,6 +488,23 @@ final class api {
         }
 
         return array_values($posts);
+    }
+
+    /**
+     * Number of posts written by other people after a given post (live check of the thread page).
+     *
+     * @param int $discussionid
+     * @param int $afterid last post already loaded
+     * @param int $userid
+     * @return int
+     */
+    public static function count_new_posts(int $discussionid, int $afterid, int $userid): int {
+        global $DB;
+        return $DB->count_records_select(
+            'hiveforum_posts',
+            'discussion = :discussion AND id > :afterid AND userid <> :userid',
+            ['discussion' => $discussionid, 'afterid' => $afterid, 'userid' => $userid]
+        );
     }
 
     /**
@@ -986,17 +1042,33 @@ final class api {
      */
     public static function mark_all_read(forum $forum, int $userid): void {
         global $DB;
-        [$groupsql, $params] = $forum->group_sql($userid);
-        $ids = $DB->get_fieldset_select(
-            'hiveforum_discussions',
-            'id',
-            "hiveforum = :forumid AND $groupsql",
-            $params + ['forumid' => $forum->instance->id]
-        );
-        $transaction = $DB->start_delegated_transaction();
-        foreach ($ids as $id) {
-            self::mark_read((int) $id, $userid);
+        if (!$userid || isguestuser($userid)) {
+            return;
         }
+        $now = time();
+        $transaction = $DB->start_delegated_transaction();
+        [$groupsql, $params] = $forum->group_sql($userid);
+        $DB->execute(
+            "UPDATE {hiveforum_reads}
+                SET timeread = :now
+              WHERE userid = :userid
+                    AND discussion IN (SELECT d.id FROM {hiveforum_discussions} d WHERE d.hiveforum = :forumid AND $groupsql)",
+            $params + ['now' => $now, 'userid' => $userid, 'forumid' => $forum->instance->id]
+        );
+        // Discussions never opened by the user.
+        $rs = $DB->get_recordset_sql(
+            "SELECT d.id
+               FROM {hiveforum_discussions} d
+          LEFT JOIN {hiveforum_reads} rd ON rd.discussion = d.id AND rd.userid = :userid
+              WHERE d.hiveforum = :forumid AND rd.id IS NULL AND $groupsql",
+            $params + ['userid' => $userid, 'forumid' => $forum->instance->id]
+        );
+        $rows = [];
+        foreach ($rs as $row) {
+            $rows[] = ['discussion' => (int) $row->id, 'userid' => $userid, 'timeread' => $now];
+        }
+        $rs->close();
+        $DB->insert_records('hiveforum_reads', $rows);
         $transaction->allow_commit();
     }
 
@@ -1077,12 +1149,25 @@ final class api {
     }
 
     /**
-     * Index of the current week since the epoch.
+     * Index of the current week since the epoch. Weeks start on Monday, in the timezone of the site.
      *
      * @return int
      */
     public static function current_week(): int {
-        return (int) floor(\core\di::get(\core\clock::class)->time() / WEEKSECS);
+        $now = \core\di::get(\core\clock::class)->now()->setTimezone(\core_date::get_server_timezone_object());
+        // The epoch was a Thursday: its week started three days earlier.
+        return (int) floor(($now->getTimestamp() + $now->getOffset() + 3 * DAYSECS) / WEEKSECS);
+    }
+
+    /**
+     * First moment of a week (Monday, midnight in the timezone of the site).
+     *
+     * @param int $week see current_week()
+     * @return int timestamp
+     */
+    public static function get_week_start(int $week): int {
+        $first = new \DateTimeImmutable('1969-12-29', \core_date::get_server_timezone_object());
+        return $first->modify("+$week weeks")->getTimestamp();
     }
 
     /**

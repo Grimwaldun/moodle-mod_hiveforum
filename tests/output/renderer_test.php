@@ -51,6 +51,8 @@ final class renderer_test extends \advanced_testcase {
 
             $this->assertStringContainsString('hf-subscribers', $html);
             $this->assertStringNotContainsString('<Byron>', $html);
+            $this->assertStringContainsString('<strong>', $html);
+            $this->assertStringNotContainsString('&lt;strong&gt;', $html);
             $this->assertSame($editable, str_contains($html, 'id="hf-select-all"'));
             $this->assertSame($editable, str_contains($html, 'name="userids[]"'));
             $this->assertSame($editable, str_contains($html, 'name="sesskey"'));
@@ -116,7 +118,7 @@ final class renderer_test extends \advanced_testcase {
         $PAGE->set_course($course);
 
         // Mention link, with nothing added around it.
-        $mention = mentions::render("Hi @[Ada Byron](user:{$author->id}), ok", (int) FORMAT_HTML, (int) $course->id);
+        $mention = mentions::to_editor("Hi @[Ada Byron](user:{$author->id}), ok", (int) $course->id);
         $this->assertMatchesRegularExpression('~^Hi <a class="hf-mention" href="[^"]+">@Ada Byron</a>, ok$~', $mention);
 
         // Unread badge on the course page.

@@ -28,7 +28,7 @@ import config from '@moodle/lms/core/config';
 import Icon, {type IconName} from '@moodle/lms/mod_hiveforum/common/Icon';
 import {useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
 import {
-    displayToTokens, tokensToDisplay, useMentions, type MentionMap, type MentionSource,
+    addPerson, displayToTokens, tokensToDisplay, useMentions, type MentionMap, type MentionSource,
 } from '@moodle/lms/mod_hiveforum/common/Mentions';
 import UserAvatar from '@moodle/lms/mod_hiveforum/common/UserAvatar';
 import type {User} from '@moodle/lms/mod_hiveforum/common/types';
@@ -60,6 +60,9 @@ const drafts = {
     },
 };
 
+/** Forget a draft that was published in another way. */
+export const clearDraft = (key: string): void => drafts.set(key, '');
+
 interface Format {
     icon: IconName;
     label: string;
@@ -80,8 +83,10 @@ interface ComposerProps {
     autoFocus?: boolean;
     user?: User | null;
     compact?: boolean;
-    /** Extra controls rendered left of the submit button. */
-    extra?: ReactNode;
+    /** Extra controls rendered left of the submit button; they can read the current message. */
+    extra?: (getMessage: () => string) => ReactNode;
+    /** Told whether the text differs from the initial one (false again when the composer closes). */
+    onDirtyChange?: (dirty: boolean) => void;
     /** Accessible label of the textarea. */
     label: string;
     /** Enables @mentions (people who can see this discussion). */
@@ -90,7 +95,7 @@ interface ComposerProps {
 
 export default function Composer({
     draftKey, initialValue = '', placeholder, submitLabel, onSubmit, onCancel, autoFocus = false, user,
-    compact = false, extra, label, mentions,
+    compact = false, extra, label, mentions, onDirtyChange,
 }: ComposerProps) {
     const t = useStrings();
     const id = useId();
@@ -101,9 +106,7 @@ export default function Composer({
     const knownRef = useRef<MentionMap>(initial.known);
     const [busy, setBusy] = useState(false);
     const [focused, setFocused] = useState(autoFocus);
-    const onMention = useCallback((name: string, userid: number) => {
-        knownRef.current.set(name, userid);
-    }, []);
+    const onMention = useCallback((name: string, userid: number) => addPerson(knownRef.current, name, userid), []);
     const mention = useMentions({source: mentions, textareaRef, value, setValue, onMention});
 
     const formats: Format[] = [
@@ -138,6 +141,12 @@ export default function Composer({
             drafts.set(draftKey, displayToTokens(value, knownRef.current));
         }
     }, [draftKey, value]);
+
+    const dirty = value !== initial.text;
+    useEffect(() => {
+        onDirtyChange?.(dirty);
+        return () => onDirtyChange?.(false);
+    }, [dirty, onDirtyChange]);
 
     const applyFormat = useCallback((format: Format) => {
         const el = textareaRef.current;
@@ -226,7 +235,6 @@ export default function Composer({
                     onBlur={() => setFocused(false)}
                     aria-autocomplete={mention.enabled ? 'list' : undefined}
                     aria-controls={mention.open ? mention.listId : undefined}
-                    aria-expanded={mention.enabled ? mention.open : undefined}
                     aria-activedescendant={mention.activeId}
                     disabled={busy}
                 />
@@ -261,7 +269,7 @@ export default function Composer({
                             <span className="hf-composer__hint">{t('markdownhint')}</span>
                         </div>
                         <div className="hf-composer__actions">
-                            {extra}
+                            {extra?.(() => displayToTokens(value, knownRef.current))}
                             {onCancel && (
                                 <button type="button" className="btn btn-link btn-sm" onClick={onCancel} disabled={busy}>
                                     {t('cancel')}

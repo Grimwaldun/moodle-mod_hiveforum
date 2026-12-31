@@ -362,4 +362,36 @@ final class groups_test extends \core_external\tests\externallib_testcase {
             $this->assertEquals((int) $visible, api::get_discussions($fresh, (int) $user->id)['total']);
         }
     }
+
+    public function test_mark_all_read_respects_groups(): void {
+        global $DB;
+        $forum = $this->forum(SEPARATEGROUPS);
+        $ina = $this->start($forum, $this->alice, (int) $this->groupa->id, 'In A');
+        $inb = $this->start($forum, $this->bob, (int) $this->groupb->id, 'In B');
+        $all = $this->start($forum, $this->teacher, 0, 'All');
+        $alice = (int) $this->alice->id;
+
+        $this->setUser($this->alice);
+        $DB->delete_records('hiveforum_reads', ['userid' => $alice]);
+        // One discussion already opened, long ago: updated and not duplicated.
+        $DB->insert_record('hiveforum_reads', ['discussion' => $ina->id, 'userid' => $alice, 'timeread' => 1]);
+        $before = time();
+        api::mark_all_read(forum::from_cmid($forum->get_cmid()), $alice);
+
+        $reads = $DB->get_records_menu('hiveforum_reads', ['userid' => $alice], '', 'discussion, timeread');
+        $this->assertEqualsCanonicalizing([$ina->id, $all->id], array_keys($reads));
+        $this->assertGreaterThanOrEqual($before, min($reads));
+        $this->assertFalse($DB->record_exists('hiveforum_reads', ['discussion' => $inb->id, 'userid' => $alice]));
+    }
+
+    public function test_group_names_are_plain_text(): void {
+        global $DB;
+        $DB->set_field('groups', 'name', 'R & D', ['id' => $this->groupa->id]);
+        \cache_helper::purge_by_definition('core', 'groupdata');
+        $this->setUser($this->teacher);
+        $forum = forum::from_cmid($this->forum(SEPARATEGROUPS)->get_cmid());
+        $this->assertEquals('R &amp; D', $forum->get_all_groups()[$this->groupa->id]);
+        $this->assertEquals('R & D', $forum->get_all_groups(false)[$this->groupa->id]);
+        $this->assertEquals('R & D', $forum->get_post_targets(false)[$this->groupa->id]);
+    }
 }

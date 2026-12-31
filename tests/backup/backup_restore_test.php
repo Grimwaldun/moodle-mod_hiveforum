@@ -180,4 +180,68 @@ final class backup_restore_test extends \advanced_testcase {
         ));
         $this->assertTrue($DB->record_exists('hiveforum_mentions', ['postid' => $first->id, 'userid' => $teacher->id]));
     }
+
+    public function test_mentions_restored_on_another_site(): void {
+        global $CFG, $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $student = $gen->create_and_enrol($course, 'student');
+        $outsider = $gen->create_user();
+        $cm = $gen->create_module('hiveforum', ['course' => $course->id]);
+        api::create_discussion(
+            forum::from_cmid((int) $cm->cmid),
+            (int) $USER->id,
+            'Mentions',
+            "Hi @[Ann](user:{$student->id}) and @[Bob](user:{$outsider->id})",
+            FORMAT_MARKDOWN,
+            false
+        );
+
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $course->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id
+        );
+        $bc->get_plan()->get_setting('users')->set_value(true);
+        $bc->execute_plan();
+        $file = $bc->get_results()['backup_destination'];
+        $bc->destroy();
+        $file->extract_to_pathname(
+            get_file_packer('application/vnd.moodle.backup'),
+            make_backup_temp_directory('hfbackupothersite')
+        );
+
+        // Another site, where the student does not exist yet and their old id belongs to somebody else.
+        $CFG->siteidentifier = 'anothersite';
+        $DB->update_record('user', (object) ['id' => $student->id, 'username' => 'other', 'email' => 'other@example.com']);
+        $newcourseid = \restore_dbops::create_new_course('Restored', 'OTHERSITE', $course->category);
+        $rc = new \restore_controller(
+            'hfbackupothersite',
+            $newcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE
+        );
+        $this->assertTrue($rc->execute_precheck());
+        $rc->execute_plan();
+        $rc->destroy();
+
+        $newstudentid = $DB->get_field('user', 'id', ['username' => $student->username], MUST_EXIST);
+        $this->assertNotEquals($student->id, $newstudentid);
+        $message = $DB->get_field_sql(
+            "SELECT p.message
+               FROM {hiveforum_posts} p
+               JOIN {hiveforum_discussions} d ON d.id = p.discussion
+               JOIN {hiveforum} h ON h.id = d.hiveforum
+              WHERE h.course = :course",
+            ['course' => $newcourseid]
+        );
+        $this->assertEquals("Hi @[Ann](user:$newstudentid) and @[Bob](user:0)", $message);
+    }
 }

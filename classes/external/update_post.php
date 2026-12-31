@@ -20,6 +20,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_hiveforum\local\antispam;
 use mod_hiveforum\local\api;
 use mod_hiveforum\local\exporter;
 use mod_hiveforum\local\forum;
@@ -65,6 +66,7 @@ class update_post extends external_api {
             throw new \moodle_exception('editinfulleditor', 'hiveforum');
         }
 
+        antispam::require_length($forum, (int) $USER->id, $params['message'], $post->message);
         api::update_post($forum, $discussion, $post, $params['message']);
 
         // Reload reactions so the returned post is complete.

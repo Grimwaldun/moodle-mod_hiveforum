@@ -438,4 +438,22 @@ final class api_test extends \advanced_testcase {
         $this->assertFalse($exported['canedit']);
         $this->assertEquals($created + 1800, $exported['editableuntil']);
     }
+
+    public function test_weeks_start_on_monday_in_the_site_timezone(): void {
+        $this->setTimezone('Europe/Paris');
+        $at = function (string $date): int {
+            $this->mock_clock_with_frozen((new \DateTimeImmutable($date, new \DateTimeZone('Europe/Paris')))->getTimestamp());
+            return api::current_week();
+        };
+        $week = $at('2026-12-21 00:00:00'); // Monday.
+        $monday = new \DateTimeImmutable('2026-12-21', new \DateTimeZone('Europe/Paris'));
+        $this->assertEquals($monday->getTimestamp(), api::get_week_start($week));
+        $this->assertEquals($week, $at('2026-12-24 12:00:00')); // Thursday.
+        $this->assertEquals($week, $at('2026-12-27 23:59:59')); // Sunday.
+        $this->assertEquals($week - 1, $at('2026-12-20 23:59:59'));
+        $this->assertEquals($week + 1, $at('2026-12-28 00:00:00'));
+        // Summer time.
+        $this->assertEquals($at('2026-07-06 00:00:00'), $at('2026-07-12 23:59:59'));
+        $this->assertEquals($at('2026-07-06 00:00:00') + 1, $at('2026-07-13 00:00:00'));
+    }
 }

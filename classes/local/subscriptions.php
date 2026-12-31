@@ -168,6 +168,39 @@ final class subscriptions {
     }
 
     /**
+     * Discussions followed by several users, in two queries (same rules as is_following()).
+     *
+     * @param forum $forum
+     * @param int[] $discussionids
+     * @param int[] $userids
+     * @return array<int, int[]> user id => followed discussion ids
+     */
+    public static function get_followed(forum $forum, array $discussionids, array $userids): array {
+        global $DB;
+        $mode = self::get_mode($forum);
+        if (!$discussionids || !$userids || $mode === self::DISABLED) {
+            return array_fill_keys($userids, []);
+        }
+        if ($mode === self::FORCED) {
+            return array_fill_keys($userids, $discussionids);
+        }
+        $forumstates = $DB->get_records_menu('hiveforum_forum_subs', ['hiveforum' => $forum->instance->id], '', 'userid, state');
+        $states = [];
+        $rs = $DB->get_recordset_list('hiveforum_subscriptions', 'discussion', $discussionids, '', 'id, discussion, userid, state');
+        foreach ($rs as $row) {
+            $states[(int) $row->userid][(int) $row->discussion] = (bool) $row->state;
+        }
+        $rs->close();
+
+        $result = [];
+        foreach ($userids as $userid) {
+            $default = (bool) ($forumstates[$userid] ?? ($mode === self::AUTO));
+            $result[$userid] = array_values(array_filter($discussionids, fn($id) => $states[$userid][$id] ?? $default));
+        }
+        return $result;
+    }
+
+    /**
      * Follow / stop following a discussion. No-op when the mode does not allow choices.
      *
      * @param forum $forum

@@ -9,7 +9,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import config from "@moodle/lms/core/config";
 const locale = /* @__PURE__ */ __name(() => {
   const [lang, region] = (config.language || "en").split("_");
@@ -50,17 +50,30 @@ const relativeTime = /* @__PURE__ */ __name((timestamp, now = Date.now() / 1e3) 
   return rtf.format(0, "second");
 }, "relativeTime");
 const absoluteTime = /* @__PURE__ */ __name((timestamp) => new Intl.DateTimeFormat(locale(), { dateStyle: "full", timeStyle: "short", timeZone: timeZone() }).format(new Date(timestamp * 1e3)), "absoluteTime");
-function useNow(intervalMs = 6e4) {
-  const [now, setNow] = useState(() => Date.now() / 1e3);
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now() / 1e3), intervalMs);
-    return () => window.clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
-__name(useNow, "useNow");
+const clock = {
+  now: Date.now() / 1e3,
+  timer: 0,
+  listeners: /* @__PURE__ */ new Set()
+};
+const subscribe = /* @__PURE__ */ __name((listener) => {
+  if (!clock.listeners.size) {
+    clock.now = Date.now() / 1e3;
+    clock.timer = window.setInterval(() => {
+      clock.now = Date.now() / 1e3;
+      clock.listeners.forEach((notify) => notify());
+    }, 6e4);
+  }
+  clock.listeners.add(listener);
+  return () => {
+    clock.listeners.delete(listener);
+    if (!clock.listeners.size) {
+      window.clearInterval(clock.timer);
+    }
+  };
+}, "subscribe");
+const useNow = /* @__PURE__ */ __name(() => useSyncExternalStore(subscribe, () => clock.now), "useNow");
 function RelativeTime({ timestamp, className }) {
-  const now = useNow();
+  const now = Math.max(useNow(), timestamp);
   return /* @__PURE__ */ jsxDEV(
     "time",
     {
@@ -73,7 +86,7 @@ function RelativeTime({ timestamp, className }) {
     false,
     {
       fileName: "public/mod/hiveforum/js/esm/src/common/time.tsx",
-      lineNumber: 99,
+      lineNumber: 117,
       columnNumber: 9
     },
     this

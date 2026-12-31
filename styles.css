@@ -268,6 +268,22 @@
 
 /* ========== List page ========== */
 
+/* Some themes style generic header/footer blocks (dark page footer…): neutralise them here. */
+.hf .hf-hero,
+.hf .hf-threadhead,
+.hf .hf-post__head,
+.hf .hf-post__foot {
+    position: static;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-size: inherit;
+}
+
 .hf-hero {
     display: flex;
     flex-wrap: wrap;
