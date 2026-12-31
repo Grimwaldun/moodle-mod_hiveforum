@@ -4,6 +4,44 @@ All notable changes to Hiveforum are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.8] - 2026-12-31
+
+Moodle version: `2026123102`. No database changes.
+
+### Security
+
+- A message with an unknown format is refused. It could break the discussion list, the thread, notifications and the digest.
+- A message with more than 50 nested quotes, lists or tags is refused, as is a message that cannot be displayed.
+  A message of this kind published earlier is replaced by "[Unreadable message]".
+- The limit of 20 mentions applies to the whole post, edits included.
+- Separate groups: in "All participants" discussions, mention suggestions are limited to your groups, the staff
+  and the people who already wrote in the discussion.
+- Deleting a post no longer resets the limit of posts per minute.
+- Privacy: deleting the data of a user also removes their name from the mentions written by others.
+- The name of the author is escaped in HTML e-mails.
+
+### Fixed
+
+- Mobile: the "New discussion" button is no longer cut off, and the notification panel stays on screen.
+- A new discussion keeps its title, type, group and tags when the form is closed.
+- An expected refusal (such as the limit of posts per minute) is shown below the editor, no longer in a technical
+  error dialogue.
+- Going back to the discussion list restores the loaded pages and the scroll position.
+- Dark mode: code blocks are dark.
+- Keyboard: the focus is no longer lost after replying, editing, deleting, renaming, loading more discussions,
+  adding or removing tags, or closing the notification panel.
+- Higher contrast for the post tools, tag counters and field borders.
+- Accessibility: link to skip to the discussions, a heading for each message, larger author and date links,
+  the title error is linked to its field.
+- Deleting a message without replies no longer mentions replies.
+
+### Changed
+
+- "Accept answer", "Pin" and "Resolve" are no longer announced as pressed buttons: their label already gives the state.
+- The "Followed" badge is hidden when you are subscribed to the whole forum.
+- Replies deeper than the third level are no longer indented further.
+- The sort menu has an arrow, the discussion title is larger and the search placeholder is shorter.
+
 ## [0.3.7] - 2026-12-31
 
 Moodle version: `2026123101`. No change of the database structure; the upgrade recomputes the last active week of the streaks.

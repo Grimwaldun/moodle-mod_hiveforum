@@ -25,6 +25,7 @@
 import {memo, useEffect, useRef, useState, type CSSProperties} from 'react';
 import Composer from '@moodle/lms/mod_hiveforum/common/Composer';
 import Icon from '@moodle/lms/mod_hiveforum/common/Icon';
+import {useReturnFocus} from '@moodle/lms/mod_hiveforum/common/focus';
 import {useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
 import {filterContentUpdated, toast} from '@moodle/lms/mod_hiveforum/common/notify';
 import ReactionBar from '@moodle/lms/mod_hiveforum/common/ReactionBar';
@@ -78,10 +79,14 @@ function PostItemView({post, node, depth = 0, parentAuthor, variant = 'reply'}: 
     const thread = useThread();
     const {discussionid, canreply, capabilities: caps, currentuser} = thread;
     const [collapsed, setCollapsed] = useState(false);
+    const replyRef = useRef<HTMLButtonElement>(null);
+    const editRef = useRef<HTMLButtonElement>(null);
 
     const isReplying = useThreadUi((ui) => ui.replyingTo === post.id);
     const isEditing = useThreadUi((ui) => ui.editing === post.id);
     const isHighlighted = useThreadUi((ui) => ui.highlighted === post.id);
+    useReturnFocus(isReplying, replyRef);
+    useReturnFocus(isEditing, editRef);
     const inlineEditable = post.messageformat === FORMAT_MARKDOWN;
     const isOwn = currentuser?.id === post.author.id;
     const windowOpen = useEditingWindow(post.editableuntil);
@@ -96,6 +101,8 @@ function PostItemView({post, node, depth = 0, parentAuthor, variant = 'reply'}: 
             .catch(() => undefined);
     };
 
+    // Below the thread title for the opening post, below the "replies" heading for the others.
+    const Heading = variant === 'opening' ? 'h3' : 'h4';
     const classes = [
         'hf-post',
         `hf-post--${variant}`,
@@ -107,7 +114,9 @@ function PostItemView({post, node, depth = 0, parentAuthor, variant = 'reply'}: 
 
     return (
         <li className="hf-thread__item" style={{'--hf-depth': Math.min(depth, MAX_DEPTH)} as CSSProperties}>
-            <article className={classes} id={`p${post.id}`} aria-labelledby={`hf-p-${post.id}-author`}>
+            <article className={classes} id={`p${post.id}`} aria-labelledby={`hf-p-${post.id}-author`} tabIndex={-1}>
+                {/* Lets screen reader users jump from one message to the next. */}
+                <Heading className="visually-hidden">{t('postby', post.author.fullname)}</Heading>
                 <div className="hf-post__head">
                     <UserAvatar user={post.author} size={variant === 'opening' ? 'lg' : 'md'} decorative />
                     <div className="hf-post__who">
@@ -159,14 +168,14 @@ function PostItemView({post, node, depth = 0, parentAuthor, variant = 'reply'}: 
                     )}
                     <div className="hf-post__actions">
                         {canreply && (
-                            <button type="button" className={`hf-action ${isReplying ? 'is-active' : ''}`}
+                            <button type="button" ref={replyRef} className={`hf-action ${isReplying ? 'is-active' : ''}`}
                                 onClick={() => thread.setReplyingTo(isReplying ? null : post.id)} aria-expanded={isReplying}>
                                 <Icon name="reply" size={15} /> {t('reply')}
                             </button>
                         )}
                         {post.canaccept && (
                             <button type="button" className={`hf-action hf-action--accept ${post.isaccepted ? 'is-active' : ''}`}
-                                onClick={() => thread.accept(post)} aria-pressed={post.isaccepted}>
+                                onClick={() => thread.accept(post)}>
                                 <Icon name="checkcircle" size={15} /> {post.isaccepted ? t('unaccept') : t('accept')}
                             </button>
                         )}
@@ -176,7 +185,7 @@ function PostItemView({post, node, depth = 0, parentAuthor, variant = 'reply'}: 
                                 <Icon name="link" size={15} />
                             </button>
                             {canEdit && (inlineEditable ? (
-                                <button type="button" className="hf-iconbtn hf-iconbtn--sm"
+                                <button type="button" ref={editRef} className="hf-iconbtn hf-iconbtn--sm"
                                     onClick={() => thread.setEditing(isEditing ? null : post.id)}
                                     title={t('edit')} aria-label={t('edit')}>
                                     <Icon name="edit" size={15} />
@@ -222,7 +231,7 @@ function PostItemView({post, node, depth = 0, parentAuthor, variant = 'reply'}: 
                             : t.plural(node.descendants, 'hideonereply', 'hidereplies')}
                     </button>
                     {!collapsed && (
-                        <ol className="hf-thread__children">
+                        <ol className={`hf-thread__children ${depth >= MAX_DEPTH ? 'is-flat' : ''}`}>
                             {node.children.map((child) => (
                                 <PostItem
                                     key={child.post.id}

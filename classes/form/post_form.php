@@ -17,6 +17,7 @@
 namespace mod_hiveforum\form;
 
 use mod_hiveforum\local\antispam;
+use mod_hiveforum\local\content;
 use mod_hiveforum\local\mentions;
 
 defined('MOODLE_INTERNAL') || die();
@@ -121,6 +122,11 @@ class post_form extends \moodleform {
             $error = antispam::get_length_error($forum, (int) $USER->id, mentions::from_editor($text), $previous);
             if ($error === '' && $this->_customdata['mode'] === 'new') {
                 $error = antispam::get_rate_error($forum, (int) $USER->id);
+            }
+            if ($error === '') {
+                $format = (int) ($data['message_editor']['format'] ?? FORMAT_HTML);
+                $identifier = content::get_error(mentions::from_editor($text), $format, $forum->context);
+                $error = $identifier === '' ? '' : get_string($identifier, 'hiveforum', content::MAX_DEPTH);
             }
             if ($error !== '') {
                 $errors['message_editor'] = $error;

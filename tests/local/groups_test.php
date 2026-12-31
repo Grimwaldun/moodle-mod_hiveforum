@@ -394,4 +394,22 @@ final class groups_test extends \core_external\tests\externallib_testcase {
         $this->assertEquals('R & D', $forum->get_all_groups(false)[$this->groupa->id]);
         $this->assertEquals('R & D', $forum->get_post_targets(false)[$this->groupa->id]);
     }
+
+    public function test_mention_search_hides_the_other_groups(): void {
+        $forum = $this->forum(SEPARATEGROUPS);
+        $this->setUser($this->teacher);
+        $d = api::create_discussion($forum, (int) $this->teacher->id, 'All', 'text', FORMAT_MARKDOWN, false);
+        $found = fn(): array => array_map(fn($u) => (int) $u->id, mentions::search($forum, $d, '', 20));
+
+        $this->assertContains((int) $this->bob->id, $found());
+
+        // Alice sees her group and the staff, not bob (group B) until he writes in the discussion.
+        $this->setUser($this->alice);
+        $this->assertContains((int) $this->teacher->id, $found());
+        $this->assertNotContains((int) $this->bob->id, $found());
+        $this->setUser($this->bob);
+        api::add_post($forum, $d, 0, (int) $this->bob->id, 'Hello', FORMAT_MARKDOWN);
+        $this->setUser($this->alice);
+        $this->assertContains((int) $this->bob->id, $found());
+    }
 }

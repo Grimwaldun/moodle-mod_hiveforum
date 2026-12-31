@@ -36,9 +36,11 @@ interface DiscussionCardProps {
     discussion: DiscussionSummary;
     activeTag: string;
     onTag: (tag: string) => void;
+    /** Subscribed to the whole forum: "followed" on every card would say nothing. */
+    forumsubscribed: boolean;
 }
 
-export default function DiscussionCard({discussion: d, activeTag, onTag}: DiscussionCardProps) {
+export default function DiscussionCard({discussion: d, activeTag, onTag, forumsubscribed}: DiscussionCardProps) {
     const t = useStrings();
     const classes = [
         'hf-card',
@@ -62,7 +64,9 @@ export default function DiscussionCard({discussion: d, activeTag, onTag}: Discus
                         <span className="hf-badge hf-badge--resolved"><Icon name="check" size={12} />{t('resolved')}</span>
                     )}
                     {d.groupname && <span className="hf-badge hf-badge--group"><Icon name="users2" size={12} />{d.groupname}</span>}
-                    {d.following && <span className="hf-badge hf-badge--ghost"><Icon name="bellcheck" size={12} />{t('followed')}</span>}
+                    {d.following && !forumsubscribed && (
+                        <span className="hf-badge hf-badge--ghost"><Icon name="bellcheck" size={12} />{t('followed')}</span>
+                    )}
                 </div>
                 <h2 className="hf-card__title" id={`hf-d-${d.id}`}>
                     {d.unread && <span className="hf-dot" title={t('unreadactivity')}><span className="visually-hidden">{t('unreadactivity')}</span></span>}

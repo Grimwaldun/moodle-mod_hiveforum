@@ -24,10 +24,10 @@
 
 import {useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent} from 'react';
 import config from '@moodle/lms/core/config';
-import Composer from '@moodle/lms/mod_hiveforum/common/Composer';
+import Composer, {clearDraft, drafts, headingKey} from '@moodle/lms/mod_hiveforum/common/Composer';
 import Icon from '@moodle/lms/mod_hiveforum/common/Icon';
 import {useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
-import {exception} from '@moodle/lms/mod_hiveforum/common/notify';
+import {unexpected} from '@moodle/lms/mod_hiveforum/common/notify';
 import {createDiscussion} from '@moodle/lms/mod_hiveforum/common/repository';
 import TagInput from '@moodle/lms/mod_hiveforum/common/TagInput';
 import type {GroupTarget, User} from '@moodle/lms/mod_hiveforum/common/types';
@@ -52,17 +52,42 @@ export default function NewDiscussion({
 }: NewDiscussionProps) {
     const t = useStrings();
     const titleId = useId();
+    const titleErrorId = useId();
     const titleRef = useRef<HTMLInputElement>(null);
-    const [name, setName] = useState('');
-    const [isquestion, setIsquestion] = useState(posttypes.length === 1 && posttypes[0] === 'question');
-    const [groupid, setGroupid] = useState(() =>
-        targets.some((g) => g.id === activegroup) ? activegroup : (targets[0]?.id ?? 0));
-    const [tags, setTags] = useState<string[]>([]);
+    const draftKey = `new/${cmid}`;
+    const defaults = {
+        name: '',
+        isquestion: posttypes.length === 1 && posttypes[0] === 'question',
+        groupid: targets.some((g) => g.id === activegroup) ? activegroup : (targets[0]?.id ?? 0),
+        tags: [] as string[],
+    };
+    const [saved] = useState((): typeof defaults => {
+        try {
+            const draft = {...defaults, ...JSON.parse(drafts.get(headingKey(draftKey)) || '{}')};
+            // The choices offered may have changed since the draft was saved.
+            return {
+                ...draft,
+                isquestion: posttypes.length > 1 ? draft.isquestion : defaults.isquestion,
+                groupid: targets.some((g) => g.id === draft.groupid) ? draft.groupid : defaults.groupid,
+            };
+        } catch {
+            return defaults;
+        }
+    });
+    const [name, setName] = useState(saved.name);
+    const [isquestion, setIsquestion] = useState(saved.isquestion);
+    const [groupid, setGroupid] = useState(saved.groupid);
+    const [tags, setTags] = useState<string[]>(saved.tags);
     const [titleError, setTitleError] = useState(false);
 
     const typesRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => titleRef.current?.focus(), []);
+
+    const changed = name !== '' || tags.length > 0 || isquestion !== defaults.isquestion || groupid !== defaults.groupid;
+    useEffect(() => {
+        drafts.set(headingKey(draftKey), changed ? JSON.stringify({name, isquestion, groupid, tags}) : '');
+    }, [draftKey, changed, name, isquestion, groupid, tags]);
 
     /** Radio group keyboard pattern: arrows move the selection and the focus. */
     const onTypeKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -109,9 +134,10 @@ export default function NewDiscussion({
         }
         try {
             const result = await createDiscussion({cmid, name: name.trim(), message, isquestion, tags, groupid});
+            clearDraft(draftKey);
             window.location.href = result.url;
         } catch (error) {
-            exception(error);
+            unexpected(error);
             throw error;
         }
     };
@@ -151,12 +177,13 @@ export default function NewDiscussion({
                 maxLength={255}
                 placeholder={isquestion ? t('questiontitleplaceholder') : t('discussiontitleplaceholder')}
                 aria-invalid={titleError}
+                aria-describedby={titleError ? titleErrorId : undefined}
                 onChange={(e) => {
                     setName(e.target.value);
                     setTitleError(false);
                 }}
             />
-            {titleError && <p className="hf-field-error">{t('errornameempty')}</p>}
+            {titleError && <p id={titleErrorId} className="hf-field-error">{t('errornameempty')}</p>}
 
             {targets.length > 0 && (
                 <label className="hf-target">
@@ -171,7 +198,7 @@ export default function NewDiscussion({
             {allowtags && <TagInput tags={tags} onChange={setTags} suggestions={suggestions} />}
 
             <Composer
-                draftKey={`new/${cmid}`}
+                draftKey={draftKey}
                 label={t('message')}
                 placeholder={t('messageplaceholder')}
                 submitLabel={t('publishdiscussion')}

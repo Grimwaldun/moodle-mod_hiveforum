@@ -51,6 +51,24 @@ export const exception = (error: unknown): void => {
         .catch(() => window.console.error(error));
 };
 
+/** Errors a user can fix: they are shown next to the editor instead of the technical dialogue. */
+const EXPECTED_ERRORS = [
+    'errortoomanyposts', 'errormessagetoolong', 'errormessagenesting', 'errormessageunreadable', 'errormessageempty',
+];
+
+/** The text of an expected web service error, empty for any other error. */
+export const expectedMessage = (error: unknown): string => {
+    const {errorcode, message} = (error ?? {}) as {errorcode?: string; message?: string};
+    return errorcode && EXPECTED_ERRORS.includes(errorcode) ? (message ?? '') : '';
+};
+
+/** Show an unexpected web service error with the standard Moodle dialogue. */
+export const unexpected = (error: unknown): void => {
+    if (!expectedMessage(error)) {
+        exception(error);
+    }
+};
+
 /** Let JavaScript filters (MathJax, media players...) process new content. */
 export const filterContentUpdated = (node: Element | null): void => {
     if (!node) {

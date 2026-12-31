@@ -128,6 +128,14 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertFalse($DB->record_exists('hiveforum_forum_subs', ['userid' => $this->bob->id]));
         $this->assertFalse($DB->record_exists('hiveforum_digests', ['userid' => $this->bob->id]));
         $this->assertFalse($DB->record_exists('hiveforum_mentions', ['userid' => $this->bob->id]));
+        // Bob's name no longer appears where others mentioned him.
+        $alicereply = $DB->get_field_select(
+            'hiveforum_posts',
+            'message',
+            'userid = ? AND parent <> 0',
+            [$this->alice->id]
+        );
+        $this->assertEquals('Hi @Deleted user', $alicereply);
         // Alice keeps her content and her reaction.
         $this->assertEquals('Alice text', $DB->get_field('hiveforum_posts', 'message', ['id' => $this->discussion->firstpost]));
         $this->assertTrue($DB->record_exists('hiveforum_reactions', ['userid' => $this->alice->id]));

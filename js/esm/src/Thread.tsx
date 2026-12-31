@@ -30,7 +30,7 @@ import Composer, {clearDraft} from '@moodle/lms/mod_hiveforum/common/Composer';
 import ConfirmDialog from '@moodle/lms/mod_hiveforum/common/ConfirmDialog';
 import Icon from '@moodle/lms/mod_hiveforum/common/Icon';
 import {StringsProvider, useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
-import {exception, toast} from '@moodle/lms/mod_hiveforum/common/notify';
+import {exception, toast, unexpected} from '@moodle/lms/mod_hiveforum/common/notify';
 import {htmlExcerpt} from '@moodle/lms/mod_hiveforum/common/text';
 import {
     addPost, countNewPosts, deletePost, getDiscussion, toggleAccepted, updatePost,
@@ -43,17 +43,32 @@ import {buildTree, type PostNode} from '@moodle/lms/mod_hiveforum/thread/tree';
 
 const lastId = (posts: Post[]): number => Math.max(0, ...posts.map((p) => p.id));
 
-/** Scroll to a post and flash it. */
+/** Scroll to a post, give it the focus and flash it. */
 const focusPost = (postid: number, setHighlighted: (id: number | null) => void) => {
     window.requestAnimationFrame(() => {
         const el = document.getElementById(`p${postid}`);
         if (el) {
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'});
+            el.focus({preventScroll: true});
         }
         setHighlighted(postid);
         window.setTimeout(() => setHighlighted(null), 2400);
     });
+};
+
+/** The post to go to once this one and its replies are deleted: the next one, else the previous one. */
+const neighbourOf = (postid: number): HTMLElement | undefined => {
+    const article = document.getElementById(`p${postid}`);
+    const item = article?.closest('li');
+    if (!article || !item) {
+        return undefined;
+    }
+    const others = Array.from(document.querySelectorAll<HTMLElement>('.hf-thread article.hf-post'))
+        .filter((other) => !item.contains(other));
+    // eslint-disable-next-line no-bitwise
+    const after = (other: HTMLElement) => !!(article.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return others.find(after) ?? others[others.length - 1];
 };
 
 function ThreadView(props: ThreadProps) {
@@ -155,7 +170,7 @@ function ThreadView(props: ThreadProps) {
             setDiscussion((prev) => (prev.following ? prev : {...prev, following: true}));
             focusPost(result.post.id, setHighlighted);
         } catch (error) {
-            exception(error);
+            unexpected(error);
             throw error;
         }
     }, [discussion.id, ui, setHighlighted]);
@@ -165,9 +180,10 @@ function ThreadView(props: ThreadProps) {
             const result = await updatePost(post.id, message);
             replacePost(result.post);
             ui.set({editing: null});
+            window.requestAnimationFrame(() => document.getElementById(`p${post.id}`)?.focus({preventScroll: true}));
             toast(t('postupdated'));
         } catch (error) {
-            exception(error);
+            unexpected(error);
             throw error;
         }
     }, [replacePost, t, ui]);
@@ -180,6 +196,8 @@ function ThreadView(props: ThreadProps) {
                     return;
                 }
                 // Remove the post and its descendants.
+                const neighbour = neighbourOf(post.id);
+                window.requestAnimationFrame(() => neighbour?.focus());
                 setPosts((prev) => {
                     const removed = new Set([post.id]);
                     let changed = true;
@@ -321,7 +339,8 @@ function ThreadView(props: ThreadProps) {
                 <ConfirmDialog
                     open={toDelete !== null}
                     title={toDelete?.isfirst ? t('deletediscussion') : t('deletepost')}
-                    message={toDelete?.isfirst ? t('deletediscussionconfirm') : t('deleteconfirm')}
+                    message={toDelete?.isfirst ? t('deletediscussionconfirm')
+                        : t(posts.some((p) => p.parentid === toDelete?.id) ? 'deleteconfirm' : 'deleteconfirmsingle')}
                     confirmLabel={t('delete')}
                     danger
                     onConfirm={() => toDelete && confirmDelete(toDelete)}

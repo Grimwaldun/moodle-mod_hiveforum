@@ -65,7 +65,31 @@ final class antispam {
             'userid = :userid AND timecreated > :since',
             ['userid' => $userid, 'since' => time() - MINSECS]
         );
+        $count = max($count, count(self::get_recent_posts($userid)));
         return $count >= $max ? get_string('errortoomanyposts', 'hiveforum', $max) : '';
+    }
+
+    /**
+     * Remember a publication: deleting the post afterwards does not give the right to publish another one.
+     *
+     * @param int $userid
+     */
+    public static function record_post(int $userid): void {
+        $times = self::get_recent_posts($userid);
+        $times[] = time();
+        \cache::make('mod_hiveforum', 'recentposts')->set($userid, $times);
+    }
+
+    /**
+     * Publication times of a user during the last minute.
+     *
+     * @param int $userid
+     * @return int[]
+     */
+    private static function get_recent_posts(int $userid): array {
+        $since = time() - MINSECS;
+        $times = \cache::make('mod_hiveforum', 'recentposts')->get($userid) ?: [];
+        return array_values(array_filter($times, fn($time) => $time > $since));
     }
 
     /**
