@@ -24,6 +24,8 @@ use core_privacy\local\request\helper;
 use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use mod_hiveforum\local\content;
+use mod_hiveforum\local\mentions;
 
 /**
  * Privacy provider for mod_hiveforum.
@@ -226,7 +228,9 @@ class provider implements
                     );
                     writer::with_context($context)
                         ->export_data($postcontext, (object) [
-                            'message' => format_text($message, $post->messageformat, ['context' => $context]),
+                            // Raw text when it cannot be displayed: it is still the data of the user.
+                            'message' => content::to_html($message, (int) $post->messageformat, ['context' => $context])
+                                ?? s($message),
                             'acceptedanswer' => transform::yesno(!empty($post->isaccepted)),
                             'timecreated' => transform::datetime($post->timecreated),
                             'timemodified' => transform::datetime($post->timemodified),
@@ -351,5 +355,32 @@ class provider implements
         $DB->set_field_select('hiveforum_posts', 'messageformat', FORMAT_PLAIN, "userid $usersql AND $indiscussion", $params);
         $DB->set_field_select('hiveforum_posts', 'timemodified', time(), "userid $usersql AND $indiscussion", $params);
         $DB->set_field_select('hiveforum_discussions', 'name', '', "userid $usersql AND hiveforum = :forumid", $params);
+        self::forget_mentions($forumid, $userids);
+    }
+
+    /**
+     * Remove the names of users from the messages in which other people mentioned them.
+     *
+     * @param int $forumid
+     * @param int[] $userids
+     */
+    private static function forget_mentions(int $forumid, array $userids): void {
+        global $DB;
+        $like = $DB->sql_like('p.message', ':mention');
+        $posts = $DB->get_recordset_sql(
+            "SELECT p.id, p.message
+               FROM {hiveforum_posts} p
+               JOIN {hiveforum_discussions} d ON d.id = p.discussion
+              WHERE d.hiveforum = :forumid AND $like",
+            ['forumid' => $forumid, 'mention' => '%](user:%']
+        );
+        $label = '@' . get_string('deleteduser', 'hiveforum');
+        foreach ($posts as $post) {
+            $message = mentions::forget($post->message, $userids, $label);
+            if ($message !== $post->message) {
+                $DB->set_field('hiveforum_posts', 'message', $message, ['id' => $post->id]);
+            }
+        }
+        $posts->close();
     }
 }

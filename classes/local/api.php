@@ -607,6 +607,7 @@ final class api {
             throw new \moodle_exception('errornameempty', 'hiveforum');
         }
         self::require_message($message);
+        content::require_displayable($message, $format, $forum->context);
         if (!in_array($isquestion ? 'question' : 'discussion', $forum->get_allowed_post_types(), true)) {
             throw new \moodle_exception('posttypenotallowed', 'hiveforum');
         }
@@ -670,6 +671,7 @@ final class api {
         mentions::process($forum, $discussion, $post);
 
         $transaction->allow_commit();
+        antispam::record_post($userid);
 
         \mod_hiveforum\event\discussion_created::create([
             'objectid' => $discussion->id,
@@ -706,6 +708,7 @@ final class api {
 
         $forum->require_discussion_in_forum($discussion);
         self::require_message($message);
+        content::require_displayable($message, $format, $forum->context);
 
         if ($parentid) {
             if (!$DB->record_exists('hiveforum_posts', ['id' => $parentid, 'discussion' => $discussion->id])) {
@@ -742,6 +745,7 @@ final class api {
         mentions::process($forum, $discussion, $post);
 
         $transaction->allow_commit();
+        antispam::record_post($userid);
 
         \mod_hiveforum\event\post_created::create([
             'objectid' => $post->id,
@@ -776,6 +780,7 @@ final class api {
 
         $forum->require_discussion_in_forum($discussion);
         self::require_message($message);
+        content::require_displayable($message, (int) ($format ?? $post->messageformat), $forum->context);
 
         $post->message = $message;
         if ($format !== null) {

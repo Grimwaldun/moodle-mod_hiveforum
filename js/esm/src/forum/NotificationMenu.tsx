@@ -32,13 +32,20 @@ import type {Preferences} from '@moodle/lms/mod_hiveforum/common/types';
 const FORCED = 1;
 const DISABLED = 3;
 
-export default function NotificationMenu({cmid, preferences}: {cmid: number; preferences: Preferences}) {
+interface NotificationMenuProps {
+    cmid: number;
+    preferences: Preferences;
+    onSubscribed: (forumsubscribed: boolean) => void;
+}
+
+export default function NotificationMenu({cmid, preferences, onSubscribed}: NotificationMenuProps) {
     const t = useStrings();
     const panelId = useId();
     const [open, setOpen] = useState(false);
     const [prefs, setPrefs] = useState(preferences);
     const [busy, setBusy] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
 
     // Close on outside click and Escape.
     useEffect(() => {
@@ -52,6 +59,10 @@ export default function NotificationMenu({cmid, preferences}: {cmid: number; pre
         };
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
+                // The focus may be in the panel that disappears.
+                if (rootRef.current?.contains(document.activeElement)) {
+                    triggerRef.current?.focus();
+                }
                 setOpen(false);
             }
         };
@@ -70,6 +81,7 @@ export default function NotificationMenu({cmid, preferences}: {cmid: number; pre
         setPreferences(cmid, change)
             .then((result) => {
                 setPrefs(result.preferences);
+                onSubscribed(result.preferences.forumsubscribed);
                 toast(message);
             })
             .catch((error) => {
@@ -87,6 +99,7 @@ export default function NotificationMenu({cmid, preferences}: {cmid: number; pre
         <div className="hf-notifmenu" ref={rootRef}>
             <button
                 type="button"
+                ref={triggerRef}
                 className={`btn hf-notifmenu__trigger ${prefs.forumsubscribed ? 'is-on' : ''}`}
                 aria-expanded={open}
                 aria-controls={panelId}
@@ -143,7 +156,7 @@ export default function NotificationMenu({cmid, preferences}: {cmid: number; pre
                                     ))}
                                 </fieldset>
                             )}
-                            <p className="hf-notifmenu__text">{t('mentionsalways')}</p>
+                            {prefs.notificationsenabled && <p className="hf-notifmenu__text">{t('mentionsalways')}</p>}
                         </>
                     )}
                 </div>

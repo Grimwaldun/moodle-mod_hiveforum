@@ -126,7 +126,7 @@ final class notifier {
         );
         // Names are escaped in the HTML version only: subjects and texts are not HTML.
         $strings = fn(bool $escape): stdClass => (object) [
-            'author' => fullname($author),
+            'author' => $escape ? s(fullname($author)) : fullname($author),
             'discussion' => format_string($discussion->name, true, ['context' => $forum->context, 'escape' => $escape]),
             'forum' => format_string($forum->instance->name, true, ['context' => $forum->context, 'escape' => $escape]),
             'url' => $url->out(false),

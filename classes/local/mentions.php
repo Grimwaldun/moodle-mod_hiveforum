@@ -106,7 +106,11 @@ final class mentions {
             $found[] = [self::decode_name($m[1]), (int) $m[2]];
             return $marker . (count($found) - 1) . 'z';
         }, $message);
-        $html = format_text($message, $format, $options);
+        $html = content::to_html($message, $format, $options);
+        if ($html === null) {
+            global $OUTPUT;
+            return $OUTPUT->render_from_template('mod_hiveforum/unreadable_content', []);
+        }
         if (!$found) {
             return $html;
         }
@@ -205,6 +209,23 @@ final class mentions {
     }
 
     /**
+     * Remove the names of some users from the mentions of a message (privacy requests).
+     *
+     * @param string $message
+     * @param int[] $userids
+     * @param string $label text written instead of the mention
+     * @return string
+     */
+    public static function forget(string $message, array $userids, string $label): string {
+        $userids = array_flip(array_map('intval', $userids));
+        return preg_replace_callback(
+            self::PATTERN,
+            fn(array $m): string => isset($userids[(int) $m[2]]) ? $label : $m[0],
+            $message
+        );
+    }
+
+    /**
      * Replace mention tokens by "@Name" (plain text contexts: excerpts, e-mail subjects).
      *
      * @param string $message
@@ -228,14 +249,15 @@ final class mentions {
     public static function process(forum $forum, stdClass $discussion, stdClass $post): array {
         global $DB;
 
-        $ids = array_slice(self::extract_userids($post->message), 0, self::MAX_PER_POST);
-        $ids = array_values(array_diff($ids, [(int) $post->userid]));
+        $ids = array_values(array_diff(self::extract_userids($post->message), [(int) $post->userid]));
         if (!$ids) {
             return [];
         }
         $already = $DB->get_fieldset_select('hiveforum_mentions', 'userid', 'postid = ?', [$post->id]);
         $ids = array_values(array_diff($ids, array_map('intval', $already)));
-        if (!$ids) {
+        // The limit applies to the post, whatever the number of edits.
+        $remaining = self::MAX_PER_POST - count($already);
+        if (!$ids || $remaining <= 0) {
             return [];
         }
 
@@ -245,6 +267,9 @@ final class mentions {
             if (isset($allowed[$userid]) && $forum->can_see_discussion($discussion, $userid)) {
                 $DB->insert_record('hiveforum_mentions', ['postid' => $post->id, 'userid' => $userid, 'timecreated' => time()]);
                 $new[] = $userid;
+                if (count($new) >= $remaining) {
+                    break;
+                }
             }
         }
 
@@ -279,6 +304,12 @@ final class mentions {
             $params['q1'] = '%' . $DB->sql_like_escape($query) . '%';
             $params['q2'] = $DB->sql_like_escape($query) . '%';
         }
+        if ($forum->get_groupmode() === SEPARATEGROUPS && !$forum->can_access_all_groups()) {
+            // A discussion open to all must not reveal who is in the other groups.
+            [$groupsql, $groupparams] = self::known_people_sql($forum, $discussion);
+            $where .= " AND $groupsql";
+            $params += $groupparams;
+        }
         $fields = implode(', ', array_map(fn($f) => "u.$f", \core_user\fields::get_picture_fields()));
         $sql = "SELECT $fields
                   FROM {user} u
@@ -299,5 +330,39 @@ final class mentions {
             }
         }
         return $result;
+    }
+
+    /**
+     * SQL restricting users (alias u) to those the current user may know with separate groups:
+     * members of their groups, staff, and people who already wrote in the discussion.
+     *
+     * @param forum $forum
+     * @param stdClass|null $discussion
+     * @return array{0: string, 1: array}
+     */
+    private static function known_people_sql(forum $forum, ?stdClass $discussion): array {
+        global $DB, $USER;
+
+        $staff = [];
+        foreach (['mod/hiveforum:moderate', 'moodle/site:accessallgroups'] as $capability) {
+            $staff += get_users_by_capability($forum->context, $capability, 'u.id');
+        }
+        $conditions = [];
+        $params = [];
+        if ($staff) {
+            [$insql, $inparams] = $DB->get_in_or_equal(array_keys($staff), SQL_PARAMS_NAMED, 'staff');
+            $conditions[] = "u.id $insql";
+            $params += $inparams;
+        }
+        if ($groupids = $forum->get_user_groupids((int) $USER->id)) {
+            [$insql, $inparams] = $DB->get_in_or_equal($groupids, SQL_PARAMS_NAMED, 'grp');
+            $conditions[] = "u.id IN (SELECT gm.userid FROM {groups_members} gm WHERE gm.groupid $insql)";
+            $params += $inparams;
+        }
+        if ($discussion) {
+            $conditions[] = 'u.id IN (SELECT kp.userid FROM {hiveforum_posts} kp WHERE kp.discussion = :knowndiscussion)';
+            $params['knowndiscussion'] = $discussion->id;
+        }
+        return [$conditions ? '(' . implode(' OR ', $conditions) . ')' : '1 = 0', $params];
     }
 }

@@ -6,4 +6,4 @@ import{requireAsync as n}from"@moodle/lms/core/amd";/**
  * @author     Grimwaldun <crymson.dev@gmail.com>
  * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */const r=(e,t="success")=>{n("core/toast").then(o=>o.add(e,{type:t})).catch(()=>{})},c=e=>{n("core/notification").then(t=>t.exception(e)).catch(()=>window.console.error(e))},d=e=>{e&&n("core_filters/events").then(t=>t.notifyFilterContentUpdated([e])).catch(()=>{})};export{c as exception,d as filterContentUpdated,r as toast};
+ */const d=(e,t="success")=>{n("core/toast").then(o=>o.add(e,{type:t})).catch(()=>{})},r=e=>{n("core/notification").then(t=>t.exception(e)).catch(()=>window.console.error(e))},s=["errortoomanyposts","errormessagetoolong","errormessagenesting","errormessageunreadable","errormessageempty"],i=e=>{const{errorcode:t,message:o}=e??{};return t&&s.includes(t)?o??"":""},a=e=>{i(e)||r(e)},l=e=>{e&&n("core_filters/events").then(t=>t.notifyFilterContentUpdated([e])).catch(()=>{})};export{r as exception,i as expectedMessage,l as filterContentUpdated,d as toast,a as unexpected};

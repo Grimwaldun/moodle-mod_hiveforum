@@ -22,8 +22,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {useId, useState, type KeyboardEvent} from 'react';
+import {useEffect, useId, useRef, useState, type KeyboardEvent} from 'react';
 import Icon from '@moodle/lms/mod_hiveforum/common/Icon';
+import {focusLost} from '@moodle/lms/mod_hiveforum/common/focus';
 import {useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
 
 export const MAX_TAGS = 5;
@@ -42,6 +43,22 @@ export default function TagInput({tags, onChange, suggestions = []}: TagInputPro
     const id = useId();
     const listId = useId();
     const [draft, setDraft] = useState('');
+    const rootRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const typedRef = useRef(false);
+    const full = tags.length >= MAX_TAGS;
+
+    // The last tag typed removes the field: go on to the next one.
+    useEffect(() => {
+        const root = rootRef.current;
+        if (full && typedRef.current && root && focusLost()) {
+            const fields = document.querySelectorAll<HTMLElement>('input, select, textarea, button');
+            Array.from(fields).find((field) => !root.contains(field)
+                // eslint-disable-next-line no-bitwise
+                && root.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)?.focus();
+        }
+        typedRef.current = false;
+    }, [full]);
 
     const add = (raw: string) => {
         const tag = normaliseTag(raw);
@@ -54,22 +71,26 @@ export default function TagInput({tags, onChange, suggestions = []}: TagInputPro
     const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
         if ((e.key === 'Enter' || e.key === ',' || (e.key === 'Tab' && draft)) && draft.trim()) {
             e.preventDefault();
+            typedRef.current = true;
             add(draft);
         } else if (e.key === 'Backspace' && !draft && tags.length) {
             onChange(tags.slice(0, -1));
         }
     };
 
-    const full = tags.length >= MAX_TAGS;
+    const remove = (tag: string) => {
+        onChange(tags.filter((x) => x !== tag));
+        // The button disappears with its tag.
+        window.requestAnimationFrame(() => inputRef.current?.focus());
+    };
 
     return (
-        <div className="hf-taginput">
+        <div className="hf-taginput" ref={rootRef}>
             <Icon name="tag" size={15} className="hf-taginput__icon" />
             {tags.map((tag) => (
                 <span key={tag} className="hf-tag hf-tag--removable">
                     #{tag}
-                    <button type="button" onClick={() => onChange(tags.filter((x) => x !== tag))}
-                        aria-label={t('removetag', tag)}>
+                    <button type="button" onClick={() => remove(tag)} aria-label={t('removetag', tag)}>
                         <Icon name="x" size={12} />
                     </button>
                 </span>
@@ -79,6 +100,7 @@ export default function TagInput({tags, onChange, suggestions = []}: TagInputPro
                     <label htmlFor={id} className="visually-hidden">{t('addtags')}</label>
                     <input
                         id={id}
+                        ref={inputRef}
                         className="hf-taginput__field"
                         value={draft}
                         list={suggestions.length ? listId : undefined}

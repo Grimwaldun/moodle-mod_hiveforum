@@ -474,6 +474,81 @@ final class features_test extends \core_external\tests\externallib_testcase {
         $this->assertStringNotContainsString('<img', $html);
     }
 
+    public function test_unreadable_messages_are_refused_and_never_break_a_page(): void {
+        global $DB;
+        $forum = $this->forum();
+        $this->setUser($this->alice);
+        $d = $this->start($forum, $this->alice);
+        $quotes = str_repeat('> ', 2500);
+
+        $refused = [
+            'errormessageformat' => ['hello', 99],
+            'errormessagenesting' => [$quotes, (int) FORMAT_MARKDOWN],
+        ];
+        foreach ($refused as $errorcode => [$message, $format]) {
+            try {
+                api::add_post($forum, $d, 0, (int) $this->alice->id, $message, $format);
+                $this->fail("Accepted: $errorcode");
+            } catch (\moodle_exception $e) {
+                $this->assertEquals($errorcode, $e->errorcode);
+            }
+        }
+        foreach (['mot ' . str_repeat('<a', 51), str_repeat('<div>', 51), '`' . str_repeat('<div></p>', 51) . '`'] as $message) {
+            $this->assertTrue(content::is_too_nested($message, (int) FORMAT_MARKDOWN), $message);
+        }
+        $indented = fn(int $levels): string => implode("\n", array_map(
+            fn($i) => str_repeat('  ', $i) . '- a',
+            range(0, $levels - 1)
+        ));
+        $this->assertTrue(content::is_too_nested($indented(52), (int) FORMAT_MARKDOWN));
+        $accepted = [
+            $indented(50),
+            str_repeat("- a\n  - b\n", 100),
+            str_repeat('> ', 50) . 'quote',
+            str_repeat('<p>a<br>b<img src="x"></p>', 60),
+            str_repeat('<https://example.com> List<String>', 30),
+            "```\n" . str_repeat('<div>', 60) . "\n```",
+        ];
+        foreach ($accepted as $message) {
+            $this->assertFalse(content::is_too_nested($message, (int) FORMAT_MARKDOWN), $message);
+        }
+
+        // Messages saved before these checks: replaced by a placeholder, and still removable.
+        foreach ([['hello', 99], [$quotes, FORMAT_MARKDOWN]] as [$message, $format]) {
+            $DB->set_field('hiveforum_posts', 'message', $message, ['id' => $d->firstpost]);
+            $DB->set_field('hiveforum_posts', 'messageformat', $format, ['id' => $d->firstpost]);
+            $exporter = new exporter($forum);
+            $posts = $exporter->posts($d, api::get_posts($d, (int) $this->alice->id));
+            $this->assertStringContainsString('[Unreadable message]', $posts[0]['message']);
+            $this->assertEquals('[Unreadable message]', exporter::excerpt($message, (int) $format));
+        }
+    }
+
+    public function test_limits_count_edits_and_deleted_posts(): void {
+        global $DB;
+        set_config('maxpostsperminute', 2, 'mod_hiveforum');
+        $forum = $this->forum();
+        $this->setUser($this->alice);
+        $d = $this->start($forum, $this->teacher);
+
+        foreach (['one', 'two'] as $message) {
+            $post = api::add_post($forum, $d, 0, (int) $this->alice->id, $message, FORMAT_MARKDOWN);
+            api::delete_post($forum, $d, $post);
+        }
+        $this->assertNotEquals('', antispam::get_rate_error($forum, (int) $this->alice->id));
+
+        // Mentions added by successive edits share the limit of the post.
+        $mentions = [];
+        for ($i = 0; $i <= mentions::MAX_PER_POST; $i++) {
+            $user = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+            $mentions[] = "@[x](user:{$user->id})";
+        }
+        $post = api::add_post($forum, $d, 0, (int) $this->alice->id, $mentions[0], FORMAT_MARKDOWN);
+        api::update_post($forum, $d, $post, implode(' ', array_slice($mentions, 1)));
+        api::update_post($forum, $d, $post, implode(' ', $mentions));
+        $this->assertEquals(mentions::MAX_PER_POST, $DB->count_records('hiveforum_mentions', ['postid' => $post->id]));
+    }
+
     public function test_get_followed_matches_is_following(): void {
         foreach ([subscriptions::OPTIONAL, subscriptions::FORCED, subscriptions::AUTO, subscriptions::DISABLED] as $mode) {
             $forum = $this->forum(['subscriptionmode' => $mode]);

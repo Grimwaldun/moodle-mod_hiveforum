@@ -214,11 +214,14 @@ final class exporter {
      */
     public static function excerpt(string $message, int $format, int $length = 220, ?\context $context = null): string {
         $message = mentions::to_text($message);
-        $html = format_text($message, $format, [
+        $html = content::to_html($message, $format, [
             'context' => $context ?? \context_system::instance(),
             'filter' => false,
             'para' => false,
         ]);
+        if ($html === null) {
+            return get_string('unreadablemessage', 'hiveforum');
+        }
         $withoutcode = preg_replace('~<pre\b[^>]*>.*?</pre>~is', ' … ', $html);
         $text = self::html_to_line($withoutcode);
         if (trim(str_replace('…', '', $text)) === '') {

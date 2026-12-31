@@ -250,6 +250,7 @@ final class external_test extends \core_external\tests\externallib_testcase {
 
         // One minute later.
         $DB->set_field('hiveforum_posts', 'timecreated', time() - MINSECS);
+        \cache::make('mod_hiveforum', 'recentposts')->purge();
         $this->call(add_post::class, [$id, 0, 'Three']);
 
         // Moderators are not limited, and 0 means no limit.
