@@ -409,8 +409,9 @@ final class api_test extends \advanced_testcase {
     public function test_editing_window_applies_to_web_services_and_renaming(): void {
         global $DB;
         $d = $this->start($this->alice, 'Title');
-        $DB->set_field('hiveforum_posts', 'timecreated', time() - 3600, ['id' => $d->firstpost]);
-        $DB->set_field('hiveforum_discussions', 'timecreated', time() - 3600, ['id' => $d->id]);
+        $created = time() - 3600;
+        $DB->set_field('hiveforum_posts', 'timecreated', $created, ['id' => $d->firstpost]);
+        $DB->set_field('hiveforum_discussions', 'timecreated', $created, ['id' => $d->id]);
 
         $this->setUser($this->alice);
         foreach (
@@ -435,6 +436,6 @@ final class api_test extends \advanced_testcase {
             $DB->get_record('hiveforum_posts', ['id' => $d->firstpost])
         );
         $this->assertFalse($exported['canedit']);
-        $this->assertEquals(time() - 3600 + 1800, $exported['editableuntil']);
+        $this->assertEquals($created + 1800, $exported['editableuntil']);
     }
 }

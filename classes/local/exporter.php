@@ -329,7 +329,8 @@ final class exporter {
         );
         if (trim($post->message) === '') {
             // Content wiped by a privacy request.
-            $message = \html_writer::tag('p', get_string('deletedcontent', 'hiveforum'), ['class' => 'hf-wiped']);
+            global $OUTPUT;
+            $message = $OUTPUT->render_from_template('mod_hiveforum/deleted_content', []);
         } else {
             $this->mentionnames += mentions::get_names([$message], $this->mentionnames);
             $message = mentions::render(

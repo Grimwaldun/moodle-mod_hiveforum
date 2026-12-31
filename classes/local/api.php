@@ -227,6 +227,20 @@ final class api {
     }
 
     /**
+     * Number of discussions the user can see.
+     *
+     * @param forum $forum
+     * @param int $userid
+     * @return int
+     */
+    public static function count_discussions(forum $forum, int $userid): int {
+        global $DB;
+        [$groupsql, $params] = $forum->group_sql($userid);
+        $sql = "SELECT COUNT(1) FROM {hiveforum_discussions} d WHERE d.hiveforum = :forumid AND $groupsql";
+        return (int) $DB->count_records_sql($sql, $params + ['forumid' => $forum->instance->id]);
+    }
+
+    /**
      * Number of unread discussions (among the ones the user can see) for a user.
      *
      * @param forum $forum

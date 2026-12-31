@@ -36,6 +36,7 @@ class subscribers_page implements \core\output\renderable, \core\output\templata
      * @param forum $forum
      * @param int[] $userids potential subscribers
      * @param string $groupmenu HTML of the group selector, if any
+     * @param int $groupid selected group, 0 = all
      */
     public function __construct(
         /** @var forum */
@@ -44,6 +45,8 @@ class subscribers_page implements \core\output\renderable, \core\output\templata
         private readonly array $userids,
         /** @var string */
         private readonly string $groupmenu = '',
+        /** @var int */
+        private readonly int $groupid = 0,
     ) {
     }
 
@@ -114,13 +117,14 @@ class subscribers_page implements \core\output\renderable, \core\output\templata
         $explicit = $DB->get_records_menu('hiveforum_forum_subs', ['hiveforum' => $forumid], '', 'userid, state');
         $digestusers = $DB->get_fieldset_select('hiveforum_digests', 'userid', 'hiveforum = ? AND digest = 1', [$forumid]);
         $digests = array_flip(array_map('intval', $digestusers));
+        [$groupsql, $groupparams] = $this->groupid ? $forum->group_sql(0, $this->groupid) : ['1 = 1', []];
         $followed = $DB->get_records_sql_menu(
             "SELECT s.userid, COUNT(1)
                FROM {hiveforum_subscriptions} s
                JOIN {hiveforum_discussions} d ON d.id = s.discussion
-              WHERE d.hiveforum = :forumid AND s.state = 1
+              WHERE d.hiveforum = :forumid AND s.state = 1 AND $groupsql
            GROUP BY s.userid",
-            ['forumid' => $forumid]
+            $groupparams + ['forumid' => $forumid]
         );
 
         $rows = [];

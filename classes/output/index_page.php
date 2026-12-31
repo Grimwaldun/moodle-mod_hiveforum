@@ -43,19 +43,17 @@ class index_page implements \core\output\renderable, \core\output\templatable {
 
     #[\Override]
     public function export_for_template(renderer_base $output): array {
-        global $DB, $USER;
+        global $USER;
 
         $forums = [];
         foreach ($this->instances as $instance) {
+            $forum = forum::from_instance_id((int) $instance->id);
             $forums[] = [
                 'url' => (new url('/mod/hiveforum/view.php', ['id' => $instance->coursemodule]))->out(false),
                 'name' => format_string($instance->name),
                 'visible' => (bool) $instance->visible,
-                'discussions' => $DB->count_records('hiveforum_discussions', ['hiveforum' => $instance->id]),
-                'unread' => isguestuser() ? 0 : api::count_unread(
-                    forum::from_instance_id((int) $instance->id),
-                    (int) $USER->id
-                ),
+                'discussions' => api::count_discussions($forum, (int) $USER->id),
+                'unread' => isguestuser() ? 0 : api::count_unread($forum, (int) $USER->id),
             ];
         }
         return ['forums' => $forums];

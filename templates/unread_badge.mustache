@@ -15,28 +15,16 @@
     along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 }}
 {{!
-    @template mod_hiveforum/edit_form
+    @template mod_hiveforum/unread_badge
     @author Grimwaldun <crymson.dev@gmail.com>
     @copyright 2026 Hiveforum contributors
     @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
 
-    Inline edit form inserted after a post message by mod_hiveforum/reactions.
+    Number of unread discussions, shown after the activity name on the course page.
 
     Example context (json):
     {
-        "actionurl": "#",
-        "postid": 2,
-        "sesskey": "abc123",
-        "message": "Hello <world>"
+        "unread": 3
     }
 }}
-<form method="post" action="{{actionurl}}" class="hiveforum-edit-form mt-2">
-    <input type="hidden" name="edit" value="{{postid}}">
-    <input type="hidden" name="sesskey" value="{{sesskey}}">
-    <textarea name="message" class="form-control" rows="4" aria-label="{{#str}}editpost, mod_hiveforum{{/str}}"
-        required>{{message}}</textarea>
-    <div class="mt-2 text-right">
-        <button type="submit" class="hiveforum-btn hiveforum-btn-primary">{{#str}}savechanges, core{{/str}}</button>
-        <button type="button" class="btn btn-secondary hiveforum-edit-cancel">{{#str}}cancel, core{{/str}}</button>
-    </div>
-</form>
+<span class="badge rounded-pill text-bg-primary ms-2">{{#str}}unreadcount, mod_hiveforum, {{unread}}{{/str}}</span>

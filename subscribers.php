@@ -75,6 +75,6 @@ if ($editable && $userids) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('managesubscriptions', 'hiveforum'));
 echo $PAGE->get_renderer('mod_hiveforum')->render(
-    new \mod_hiveforum\output\subscribers_page($forum, $userids, $groupmenu)
+    new \mod_hiveforum\output\subscribers_page($forum, $userids, $groupmenu, $groupid)
 );
 echo $OUTPUT->footer();

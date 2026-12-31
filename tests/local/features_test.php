@@ -190,6 +190,7 @@ final class features_test extends \core_external\tests\externallib_testcase {
         $this->assertCount(1, $messages);
         $this->assertEquals('mention', $messages[0]->eventtype);
         $this->assertEquals($this->bob->id, $messages[0]->useridto);
+        $this->assertMatchesRegularExpression('~^<p><strong>.+</a> \(.+\):</p>~', $messages[0]->fullmessagehtml);
 
         // Autocomplete.
         $this->setUser($this->alice);

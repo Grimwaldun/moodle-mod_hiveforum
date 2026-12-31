@@ -35,6 +35,7 @@ use mod_hiveforum\external\toggle_reaction;
 #[\PHPUnit\Framework\Attributes\CoversClass(forum::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(api::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(mentions::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(report::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(subscriptions::class)]
 final class groups_test extends \core_external\tests\externallib_testcase {
     /** @var \stdClass */
@@ -150,6 +151,12 @@ final class groups_test extends \core_external\tests\externallib_testcase {
         $this->assertEquals(2, api::get_filter_counts($fresh, (int) $this->bob->id)['all']);
         $this->assertEquals(2, api::get_stats($fresh, (int) $this->bob->id)['discussions']);
         $this->assertEquals(1, api::count_unread($fresh, (int) $this->bob->id));
+
+        // The course index too.
+        global $PAGE;
+        $instances = get_all_instances_in_course('hiveforum', $this->course);
+        $index = (new \mod_hiveforum\output\index_page($instances))->export_for_template($PAGE->get_renderer('core'));
+        $this->assertEquals(2, $index['forums'][0]['discussions']);
     }
 
     public function test_separate_groups_web_services_refuse_other_groups(): void {
@@ -287,6 +294,58 @@ final class groups_test extends \core_external\tests\externallib_testcase {
                 false,
                 ['dontdie' => true]
             ));
+        }
+    }
+
+    public function test_report_of_a_group_ignores_activity_of_other_groups(): void {
+        global $DB;
+        $this->getDataGenerator()->create_group_member(['groupid' => $this->groupb->id, 'userid' => $this->alice->id]);
+        $forum = $this->forum(SEPARATEGROUPS);
+        $all = $this->start($forum, $this->teacher, 0, 'For everybody');
+        $this->start($forum, $this->alice, (int) $this->groupa->id, 'In A');
+        $inb = $this->start($forum, $this->alice, (int) $this->groupb->id, 'In B');
+
+        $this->setUser($this->alice);
+        $fresh = forum::from_cmid($forum->get_cmid());
+        api::add_post($fresh, $all, (int) $all->firstpost, (int) $this->alice->id, 'Reply', (int) FORMAT_MARKDOWN);
+        $this->setUser($this->bob);
+        $fresh = forum::from_cmid($forum->get_cmid());
+        $reply = api::add_post($fresh, $inb, (int) $inb->firstpost, (int) $this->bob->id, 'Reply', (int) FORMAT_MARKDOWN);
+        $first = $DB->get_record('hiveforum_posts', ['id' => $inb->firstpost], '*', MUST_EXIST);
+        api::toggle_reaction($fresh, $first, (int) $this->bob->id, 'like');
+        $this->setUser($this->alice);
+        api::toggle_reaction(forum::from_cmid($forum->get_cmid()), $reply, (int) $this->alice->id, 'like');
+
+        $this->setUser($this->teacher);
+        $fresh = forum::from_cmid($forum->get_cmid());
+        foreach ([[(int) $this->groupa->id, 1, 0], [0, 2, 1]] as [$groupid, $discussions, $reactions]) {
+            $report = new report($fresh, $groupid, 30);
+            $rows = $report->get_rows();
+            $alice = $rows[$this->alice->id];
+            $this->assertEquals($discussions, $alice['discussions']);
+            $this->assertEquals(1, $alice['replies']);
+            $this->assertEquals($reactions, $alice['reactionsgiven']);
+            $this->assertEquals($reactions, $alice['reactionsreceived']);
+            $weekly = $report->get_weekly_activity([(int) $this->alice->id]);
+            $this->assertEquals($discussions + 1, array_sum($weekly));
+        }
+    }
+
+    public function test_subscribers_page_counts_followed_discussions_of_the_group(): void {
+        global $PAGE;
+        $forum = $this->forum(SEPARATEGROUPS);
+        $this->getDataGenerator()->create_group_member(['groupid' => $this->groupb->id, 'userid' => $this->alice->id]);
+        // Starting a discussion follows it: alice follows one in A and two in B.
+        $this->start($forum, $this->alice, (int) $this->groupa->id, 'In A');
+        $this->start($forum, $this->alice, (int) $this->groupb->id, 'In B');
+        $this->start($forum, $this->alice, (int) $this->groupb->id, 'Also in B');
+
+        $this->setUser($this->teacher);
+        $fresh = forum::from_cmid($forum->get_cmid());
+        foreach ([(int) $this->groupa->id => 1, 0 => 3] as $groupid => $expected) {
+            $page = new \mod_hiveforum\output\subscribers_page($fresh, [(int) $this->alice->id], '', $groupid);
+            $data = $page->export_for_template($PAGE->get_renderer('core'));
+            $this->assertEquals($expected, $data['users'][0]['followed']);
         }
     }
 

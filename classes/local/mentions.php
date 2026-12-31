@@ -107,8 +107,10 @@ final class mentions {
             if ($format === (int) FORMAT_PLAIN) {
                 return '@' . $name;
             }
-            $href = (new url('/user/view.php', ['id' => (int) $m[2], 'course' => $courseid]))->out();
-            return '<a class="hf-mention" href="' . $href . '">@' . s($name) . '</a>';
+            global $OUTPUT;
+            $href = (new url('/user/view.php', ['id' => (int) $m[2], 'course' => $courseid]))->out(false);
+            // Trimmed: the link sits in the middle of a sentence.
+            return trim($OUTPUT->render_from_template('mod_hiveforum/mention', ['url' => $href, 'name' => $name]));
         }, $message);
     }
 

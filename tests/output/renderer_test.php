@@ -18,7 +18,9 @@ namespace mod_hiveforum\output;
 
 use mod_hiveforum\local\api;
 use core\url;
+use mod_hiveforum\local\exporter;
 use mod_hiveforum\local\forum;
+use mod_hiveforum\local\mentions;
 use mod_hiveforum\local\report;
 use mod_hiveforum\local\subscriptions;
 
@@ -96,6 +98,39 @@ final class renderer_test extends \advanced_testcase {
 
         $this->assertStringContainsString('General</a>', $html);
         $this->assertStringContainsString('<span class="badge text-bg-primary">1</span>', $html);
+    }
+
+    public function test_html_fragments_are_rendered_from_templates(): void {
+        global $PAGE, $DB, $CFG;
+        require_once($CFG->dirroot . '/mod/hiveforum/lib.php');
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $author = $gen->create_and_enrol($course, 'student', ['firstname' => 'Ada', 'lastname' => 'Byron']);
+        $reader = $gen->create_and_enrol($course, 'student');
+        $module = $gen->create_module('hiveforum', ['course' => $course->id]);
+        $forum = forum::from_cmid((int) $module->cmid);
+        $this->setUser($author);
+        $created = api::create_discussion($forum, (int) $author->id, 'Hello', 'World', FORMAT_MARKDOWN, false);
+        $PAGE->set_url('/course/view.php', ['id' => $course->id]);
+        $PAGE->set_course($course);
+
+        // Mention link, with nothing added around it.
+        $mention = mentions::render("Hi @[Ada Byron](user:{$author->id}), ok", (int) FORMAT_HTML, (int) $course->id);
+        $this->assertMatchesRegularExpression('~^Hi <a class="hf-mention" href="[^"]+">@Ada Byron</a>, ok$~', $mention);
+
+        // Unread badge on the course page.
+        $this->setUser($reader);
+        $badge = get_fast_modinfo($course)->get_cm($module->cmid)->afterlink;
+        $this->assertStringContainsString(get_string('unreadcount', 'hiveforum', 1), $badge);
+
+        // Placeholder of a removed message.
+        $DB->set_field('hiveforum_posts', 'message', '', ['id' => $created->firstpost]);
+        $post = (new exporter($forum))->post(
+            $DB->get_record('hiveforum_discussions', ['id' => $created->id]),
+            $DB->get_record('hiveforum_posts', ['id' => $created->firstpost])
+        );
+        $this->assertStringContainsString('<p class="hf-wiped">' . get_string('deletedcontent', 'hiveforum'), $post['message']);
     }
 
     public function test_numeric_entities_cannot_break_the_props(): void {
