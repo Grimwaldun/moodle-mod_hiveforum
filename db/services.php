@@ -42,6 +42,14 @@ $functions = [
         'capabilities' => 'mod/hiveforum:view',
         'services' => [MOODLE_OFFICIAL_MOBILE_SERVICE],
     ],
+    'mod_hiveforum_count_new_posts' => [
+        'classname' => \mod_hiveforum\external\count_new_posts::class,
+        'description' => 'Count the new replies of a discussion.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'mod/hiveforum:view',
+        'services' => [MOODLE_OFFICIAL_MOBILE_SERVICE],
+    ],
     'mod_hiveforum_create_discussion' => [
         'classname' => \mod_hiveforum\external\create_discussion::class,
         'description' => 'Start a new discussion.',

@@ -6,6 +6,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  *
  * @module     mod_hiveforum/common/Icon
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 const PATHS = {
@@ -67,7 +68,7 @@ function Icon({ name, size = 18, className = "", label }) {
       focusable: "false",
       children: /* @__PURE__ */ jsxDEV("path", { d: PATHS[name] }, void 0, false, {
         fileName: "public/mod/hiveforum/js/esm/src/common/Icon.tsx",
-        lineNumber: 92,
+        lineNumber: 93,
         columnNumber: 13
       }, this)
     },
@@ -75,7 +76,7 @@ function Icon({ name, size = 18, className = "", label }) {
     false,
     {
       fileName: "public/mod/hiveforum/js/esm/src/common/Icon.tsx",
-      lineNumber: 77,
+      lineNumber: 78,
       columnNumber: 9
     },
     this

@@ -1,0 +1,126 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_hiveforum/subscribers_page
+    @author Grimwaldun <crymson.dev@gmail.com>
+    @copyright 2026 Hiveforum contributors
+    @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Subscriptions of the participants, with bulk actions.
+
+    Classes required for JS:
+    * hf-select-user
+
+    Context variables required for this template:
+    * groupmenu - HTML of the group selector
+    * currentmode - subscription mode of the forum (HTML of a language string)
+    * modeexplain, settingsurl - explanation of the mode, and link to change it
+    * notificationsoff - notifications are disabled
+    * hasusers, summary, users, editable, actionurl, sesskey, actions
+
+    Example context (json):
+    {
+        "groupmenu": "",
+        "currentmode": "Subscription mode: <strong>Optional subscription</strong>.",
+        "modeexplain": "Participants choose whether to subscribe.",
+        "settingsurl": "#",
+        "notificationsoff": false,
+        "hasusers": true,
+        "summary": "1 of 1 participants subscribed",
+        "editable": true,
+        "actionurl": "#",
+        "sesskey": "abc123",
+        "users": [
+            {"id": 2, "fullname": "Ada", "picture": "Ada", "subscribed": true, "bydefault": false,
+                "digest": false, "followed": 1}
+        ],
+        "actions": [{"name": "subscribe", "class": "btn-primary", "label": "Subscribe"}]
+    }
+}}
+{{#groupmenu}}<div class="mb-3">{{{.}}}</div>{{/groupmenu}}
+<div class="alert alert-info alert-block fade in" role="alert" data-aria-autofocus="true">
+    {{{currentmode}}}
+    {{#settingsurl}}<a href="{{.}}">{{#str}}changemode, mod_hiveforum{{/str}}</a>{{/settingsurl}}<br>
+    {{modeexplain}}
+</div>
+{{#notificationsoff}}
+    <div class="alert alert-warning alert-block fade in" role="alert" data-aria-autofocus="true">
+        {{#str}}notificationsoffnotice, mod_hiveforum{{/str}}
+    </div>
+{{/notificationsoff}}
+{{^hasusers}}
+    <div class="alert alert-info alert-block fade in" role="alert" data-aria-autofocus="true">
+        {{#str}}nousers, mod_hiveforum{{/str}}
+    </div>
+{{/hasusers}}
+{{#hasusers}}
+    <p class="text-muted">{{summary}}</p>
+    {{#editable}}
+        <form method="post" action="{{actionurl}}" id="hf-subscribers-form">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+    {{/editable}}
+    <table class="generaltable hf-subscribers">
+        <thead>
+            <tr>
+                {{#editable}}
+                    <th scope="col">
+                        <input type="checkbox" id="hf-select-all" value="1" title="{{#str}}selectall, core{{/str}}">
+                        <label for="hf-select-all" class="visually-hidden">{{#str}}selectall, core{{/str}}</label>
+                    </th>
+                {{/editable}}
+                <th scope="col">{{#str}}participant, mod_hiveforum{{/str}}</th>
+                <th scope="col">{{#str}}forumsubscription, mod_hiveforum{{/str}}</th>
+                <th scope="col">{{#str}}dailydigest, mod_hiveforum{{/str}}</th>
+                <th scope="col">{{#str}}followeddiscussions, mod_hiveforum{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#users}}
+                <tr>
+                    {{#editable}}
+                        <td>
+                            <input type="checkbox" name="userids[]" value="{{id}}" id="hf-u{{id}}" class="hf-select-user">
+                            <label for="hf-u{{id}}" class="visually-hidden">{{fullname}}</label>
+                        </td>
+                    {{/editable}}
+                    <td>{{{picture}}}</td>
+                    <td>
+                        {{#subscribed}}
+                            <span class="badge text-bg-success">{{#str}}subscribed, mod_hiveforum{{/str}}</span>
+                        {{/subscribed}}
+                        {{^subscribed}}
+                            <span class="badge text-bg-secondary">{{#str}}notsubscribed, mod_hiveforum{{/str}}</span>
+                        {{/subscribed}}
+                        {{#bydefault}}
+                            <span class="text-muted small">{{#str}}bydefault, mod_hiveforum{{/str}}</span>
+                        {{/bydefault}}
+                    </td>
+                    <td>{{#digest}}{{#str}}yes, core{{/str}}{{/digest}}{{^digest}}{{#str}}no, core{{/str}}{{/digest}}</td>
+                    <td>{{followed}}</td>
+                </tr>
+            {{/users}}
+        </tbody>
+    </table>
+    {{#editable}}
+            <div class="d-flex flex-wrap gap-2 mt-3 mb-4">
+                {{#actions}}
+                    <button type="submit" name="action" value="{{name}}" class="btn {{class}}">{{label}}</button>
+                {{/actions}}
+            </div>
+        </form>
+    {{/editable}}
+{{/hasusers}}

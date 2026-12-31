@@ -21,6 +21,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_hiveforum\local\antispam;
 use mod_hiveforum\local\api;
 use mod_hiveforum\local\forum;
 
@@ -91,6 +92,7 @@ class create_discussion extends external_api {
             $groupid = array_key_exists($active, $targets) ? $active : (int) array_key_first($targets);
         }
 
+        antispam::require_new_post($forum, (int) $USER->id, $params['message']);
         $discussion = api::create_discussion(
             $forum,
             (int) $USER->id,

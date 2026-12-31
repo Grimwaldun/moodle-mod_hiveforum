@@ -236,13 +236,17 @@ final class forum {
     /**
      * Groups of the activity (grouping applied), id => name.
      *
+     * @param bool $escape true for HTML, false for plain text (React escapes by itself)
      * @return array<int, string>
      */
-    public function get_all_groups(): array {
+    public function get_all_groups(bool $escape = true): array {
         $groups = groups_get_all_groups($this->course->id, 0, (int) $this->cm->groupingid, 'g.id, g.name');
         $result = [];
         foreach ($groups as $group) {
-            $result[(int) $group->id] = format_string($group->name, true, ['context' => $this->context]);
+            $result[(int) $group->id] = format_string($group->name, true, [
+                'context' => $this->context,
+                'escape' => $escape,
+            ]);
         }
         return $result;
     }
@@ -301,14 +305,15 @@ final class forum {
     /**
      * Groups in which the current user can start a discussion, id => name (0 = all participants).
      *
+     * @param bool $escape true for HTML, false for plain text
      * @return array<int, string>
      */
-    public function get_post_targets(): array {
+    public function get_post_targets(bool $escape = true): array {
         global $USER;
         if ($this->get_groupmode() === NOGROUPS) {
             return [0 => ''];
         }
-        $groups = $this->get_all_groups();
+        $groups = $this->get_all_groups($escape);
         if ($this->can_access_all_groups()) {
             return [0 => get_string('allparticipants')] + $groups;
         }

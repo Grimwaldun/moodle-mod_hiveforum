@@ -66,10 +66,7 @@ if ($forum->get_groupmode() !== NOGROUPS) {
 $activegroup = $forum->resolve_active_group();
 
 echo $OUTPUT->header();
-if ($groupmenu) {
-    echo html_writer::div($groupmenu, 'hf-groupmenu mb-3');
-}
 echo $PAGE->get_renderer('mod_hiveforum')->render(
-    new \mod_hiveforum\output\forum_page($forum, $filter, $search, $tag, $sort, $activegroup)
+    new \mod_hiveforum\output\forum_page($forum, $filter, $search, $tag, $sort, $activegroup, $groupmenu)
 );
 echo $OUTPUT->footer();

@@ -84,7 +84,7 @@ final class structures {
             'replycount' => new external_value(PARAM_INT, 'Number of replies'),
             'reactions' => self::reactions(),
             'tags' => new external_multiple_structure(new external_value(PARAM_TAG, 'Tag')),
-            'groupname' => new external_value(PARAM_TEXT, 'Group name, empty for all participants'),
+            'groupname' => new external_value(PARAM_RAW, 'Group name (plain text), empty for all participants'),
             'timecreated' => new external_value(PARAM_INT, 'Time created'),
             'timemodified' => new external_value(PARAM_INT, 'Time of last activity'),
             'url' => new external_value(PARAM_URL, 'Discussion URL'),
@@ -114,7 +114,7 @@ final class structures {
             'canresolve' => new external_value(PARAM_BOOL, 'Can resolve / accept answers'),
             'canfollow' => new external_value(PARAM_BOOL, 'Can follow / unfollow'),
             'followforced' => new external_value(PARAM_BOOL, 'Subscription is forced'),
-            'groupname' => new external_value(PARAM_TEXT, 'Group name, empty for all participants'),
+            'groupname' => new external_value(PARAM_RAW, 'Group name (plain text), empty for all participants'),
             'canreply' => new external_value(PARAM_BOOL, 'Can reply to this discussion'),
             'canrename' => new external_value(PARAM_BOOL, 'Can rename'),
         ]);

@@ -18,6 +18,7 @@
  *
  * @module     mod_hiveforum/common/repository
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -48,6 +49,10 @@ export const getDiscussions = (query: DiscussionListQuery): Promise<DiscussionLi
 
 export const getDiscussion = (discussionid: number, markread = true): Promise<{discussion: Discussion; posts: Post[]}> =>
     fetchOne({methodname: 'mod_hiveforum_get_discussion', args: {discussionid, markread}});
+
+/** Number of posts written by other people after the last one loaded (cheap: no message is fetched). */
+export const countNewPosts = (discussionid: number, afterid: number): Promise<{count: number}> =>
+    fetchOne({methodname: 'mod_hiveforum_count_new_posts', args: {discussionid, afterid}});
 
 export const createDiscussion = (args: {
     cmid: number;

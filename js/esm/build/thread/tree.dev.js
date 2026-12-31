@@ -5,9 +5,10 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  *
  * @module     mod_hiveforum/thread/tree
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-function buildTree(posts) {
+function buildTree(posts, previous = /* @__PURE__ */ new Map()) {
   const sorted = [...posts].sort((a, b) => a.timecreated - b.timecreated || a.id - b.id);
   const root = sorted.find((p) => p.isfirst) ?? null;
   const nodes = /* @__PURE__ */ new Map();
@@ -27,12 +28,17 @@ function buildTree(posts) {
       replies.push(node);
     }
   }
-  const count = /* @__PURE__ */ __name((node) => {
-    node.descendants = node.children.reduce((sum, child) => sum + 1 + count(child), 0);
-    return node.descendants;
-  }, "count");
-  replies.forEach(count);
-  return { root, replies };
+  const finish = /* @__PURE__ */ __name((node) => {
+    const children = node.children.map(finish);
+    const old = previous.get(node.post.id);
+    if (old && old.post === node.post && old.children.length === children.length && children.every((child, i) => child === old.children[i])) {
+      return old;
+    }
+    const done = { post: node.post, children, descendants: children.reduce((sum, child) => sum + 1 + child.descendants, 0) };
+    previous.set(node.post.id, done);
+    return done;
+  }, "finish");
+  return { root, replies: replies.map(finish) };
 }
 __name(buildTree, "buildTree");
 export {

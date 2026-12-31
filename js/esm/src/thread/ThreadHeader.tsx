@@ -18,11 +18,13 @@
  *
  * @module     mod_hiveforum/thread/ThreadHeader
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 import Icon from '@moodle/lms/mod_hiveforum/common/Icon';
+import {useReturnFocus} from '@moodle/lms/mod_hiveforum/common/focus';
 import {useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
 import {exception, toast} from '@moodle/lms/mod_hiveforum/common/notify';
 import {setDiscussionState, updateDiscussion} from '@moodle/lms/mod_hiveforum/common/repository';
@@ -46,6 +48,8 @@ export default function ThreadHeader({discussion: d, forumurl, replycount, parti
     const [name, setName] = useState(d.rawname);
     const [tags, setTags] = useState(d.tags);
     const [busy, setBusy] = useState<string | null>(null);
+    const renameRef = useRef<HTMLButtonElement>(null);
+    useReturnFocus(renaming, renameRef);
 
     const toggle = (state: 'pinned' | 'resolved' | 'following', value: boolean, message: string) => {
         setBusy(state);
@@ -78,7 +82,7 @@ export default function ThreadHeader({discussion: d, forumurl, replycount, parti
     };
 
     return (
-        <header className="hf-threadhead">
+        <div className="hf-threadhead">
             <div className="hf-threadhead__badges">
                 {d.pinned && <span className="hf-badge hf-badge--pinned"><Icon name="pin" size={12} />{t('pinned')}</span>}
                 {d.isquestion && !d.resolved && (
@@ -119,7 +123,7 @@ export default function ThreadHeader({discussion: d, forumurl, replycount, parti
                 <h2 className="hf-threadhead__title">
                     <span dangerouslySetInnerHTML={{__html: d.name}} />
                     {d.canrename && (
-                        <button type="button" className="hf-iconbtn hf-iconbtn--sm" onClick={() => {
+                        <button type="button" ref={renameRef} className="hf-iconbtn hf-iconbtn--sm" onClick={() => {
                             setName(d.rawname);
                             setTags(d.tags);
                             setRenaming(true);
@@ -160,20 +164,20 @@ export default function ThreadHeader({discussion: d, forumurl, replycount, parti
                     )}
                     {d.canpin && (
                         <button type="button" className={`btn btn-sm ${d.pinned ? 'btn-secondary' : 'btn-outline-secondary'}`}
-                            aria-pressed={d.pinned} disabled={busy === 'pinned'}
+                            disabled={busy === 'pinned'}
                             onClick={() => toggle('pinned', !d.pinned, d.pinned ? t('unpinned') : t('pinnedtoast'))}>
                             <Icon name="pin" size={15} /> {d.pinned ? t('unpindiscussion') : t('pindiscussion')}
                         </button>
                     )}
                     {d.isquestion && d.canresolve && (
                         <button type="button" className={`btn btn-sm ${d.resolved ? 'btn-success' : 'btn-outline-success'}`}
-                            aria-pressed={d.resolved} disabled={busy === 'resolved'}
+                            disabled={busy === 'resolved'}
                             onClick={() => toggle('resolved', !d.resolved, d.resolved ? t('reopenedtoast') : t('resolvedtoast'))}>
                             <Icon name="checkcircle" size={15} /> {d.resolved ? t('markunresolved') : t('markresolved')}
                         </button>
                     )}
                 </div>
             </div>
-        </header>
+        </div>
     );
 }

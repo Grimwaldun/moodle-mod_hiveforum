@@ -68,118 +68,13 @@ if ($action && $editable) {
     );
 }
 
+if ($editable && $userids) {
+    $PAGE->requires->js_call_amd('mod_hiveforum/subscribers', 'init');
+}
+
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('managesubscriptions', 'hiveforum'));
-if ($groupmenu) {
-    echo html_writer::div($groupmenu, 'mb-3');
-}
-
-$mode = subscriptions::get_mode($forum);
-$modes = [
-    subscriptions::OPTIONAL => 'subscriptionoptional',
-    subscriptions::FORCED => 'subscriptionforced',
-    subscriptions::AUTO => 'subscriptionauto',
-    subscriptions::DISABLED => 'subscriptiondisabled',
-];
-$settingsurl = new moodle_url('/course/modedit.php', ['update' => $forum->get_cmid(), 'return' => 1]);
-$info = get_string('currentmode', 'hiveforum', get_string($modes[$mode], 'hiveforum'));
-if (has_capability('moodle/course:manageactivities', $forum->context)) {
-    $info .= ' ' . html_writer::link($settingsurl, get_string('changemode', 'hiveforum'));
-}
-echo $OUTPUT->notification($info . '<br>' . get_string('modeexplain_' . $mode, 'hiveforum'), 'info', false);
-if (!subscriptions::notifications_enabled($forum)) {
-    echo $OUTPUT->notification(get_string('notificationsoffnotice', 'hiveforum'), 'warning', false);
-}
-
-if (!$userids) {
-    echo $OUTPUT->notification(get_string('nousers', 'hiveforum'), 'info', false);
-    echo $OUTPUT->footer();
-    die();
-}
-
-$userfields = implode(',', \core_user\fields::get_picture_fields());
-$users = $DB->get_records_list('user', 'id', $userids, '', $userfields);
-uasort($users, fn($a, $b) => strcoll(fullname($a), fullname($b)));
-$states = subscriptions::get_forum_subscription_states($forum, $userids);
-$explicit = $DB->get_records_menu('hiveforum_forum_subs', ['hiveforum' => $forum->instance->id], '', 'userid, state');
-$digestusers = $DB->get_fieldset_select('hiveforum_digests', 'userid', 'hiveforum = ? AND digest = 1', [$forum->instance->id]);
-$digests = array_flip(array_map('intval', $digestusers));
-$followed = $DB->get_records_sql_menu(
-    "SELECT s.userid, COUNT(1)
-       FROM {hiveforum_subscriptions} s
-       JOIN {hiveforum_discussions} d ON d.id = s.discussion
-      WHERE d.hiveforum = :forumid AND s.state = 1
-   GROUP BY s.userid",
-    ['forumid' => $forum->instance->id]
+echo $PAGE->get_renderer('mod_hiveforum')->render(
+    new \mod_hiveforum\output\subscribers_page($forum, $userids, $groupmenu, $groupid)
 );
-
-$subscribedcount = count(array_filter($states));
-echo html_writer::tag('p', get_string('subscriberssummary', 'hiveforum', (object) [
-    'subscribed' => $subscribedcount,
-    'total' => count($userids),
-]), ['class' => 'text-muted']);
-
-$table = new html_table();
-$table->attributes['class'] = 'generaltable hf-subscribers';
-$table->head = [];
-if ($editable) {
-    $table->head[] = html_writer::checkbox('', 1, false, '', ['id' => 'hf-select-all', 'title' => get_string('selectall')])
-        . html_writer::label(get_string('selectall'), 'hf-select-all', false, ['class' => 'visually-hidden']);
-}
-$table->head = array_merge($table->head, [
-    get_string('participant', 'hiveforum'),
-    get_string('forumsubscription', 'hiveforum'),
-    get_string('dailydigest', 'hiveforum'),
-    get_string('followeddiscussions', 'hiveforum'),
-]);
-
-foreach ($users as $user) {
-    $userid = (int) $user->id;
-    $subscribed = $states[$userid];
-    $status = html_writer::span(
-        get_string($subscribed ? 'subscribed' : 'notsubscribed', 'hiveforum'),
-        'badge ' . ($subscribed ? 'text-bg-success' : 'text-bg-secondary')
-    );
-    if ($mode === subscriptions::AUTO && !isset($explicit[$userid])) {
-        $status .= ' ' . html_writer::span(get_string('bydefault', 'hiveforum'), 'text-muted small');
-    }
-    $row = [];
-    if ($editable) {
-        $row[] = html_writer::checkbox('userids[]', $userid, false, '', ['class' => 'hf-select-user', 'id' => 'hf-u' . $userid])
-            . html_writer::label(fullname($user), 'hf-u' . $userid, false, ['class' => 'visually-hidden']);
-    }
-    $row[] = $OUTPUT->user_picture($user, ['courseid' => $forum->course->id, 'size' => 24, 'includefullname' => true]);
-    $row[] = $status;
-    $row[] = isset($digests[$userid]) ? get_string('yes') : get_string('no');
-    $row[] = (int) ($followed[$userid] ?? 0);
-    $table->data[] = $row;
-}
-
-if ($editable) {
-    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false), 'id' => 'hf-subscribers-form']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-}
-echo html_writer::table($table);
-if ($editable) {
-    echo html_writer::start_div('d-flex flex-wrap gap-2 mt-3 mb-4');
-    foreach (
-        ['subscribe' => 'btn-primary', 'unsubscribe' => 'btn-outline-secondary',
-              'subscribeall' => 'btn-outline-primary', 'unsubscribeall' => 'btn-outline-danger'] as $name => $class
-    ) {
-        echo html_writer::tag(
-            'button',
-            get_string('action_' . $name, 'hiveforum'),
-            ['type' => 'submit', 'name' => 'action', 'value' => $name, 'class' => 'btn ' . $class]
-        );
-    }
-    echo html_writer::end_div();
-    echo html_writer::end_tag('form');
-    $PAGE->requires->js_amd_inline("
-        const all = document.getElementById('hf-select-all');
-        all && all.addEventListener('change', () => {
-            document.querySelectorAll('.hf-select-user').forEach((box) => { box.checked = all.checked; });
-        });
-    ");
-}
-
 echo $OUTPUT->footer();

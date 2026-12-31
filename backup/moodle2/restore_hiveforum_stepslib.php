@@ -111,6 +111,12 @@ class restore_hiveforum_activity_structure_step extends restore_activity_structu
         if (!empty($data->parent)) {
             $data->parent = $this->get_mappingid('hiveforum_post', $data->parent, 0);
         }
+        // Mentions contain user ids. On another site, the id of a user who is not restored may belong to somebody else.
+        $samesite = $this->task->is_samesite();
+        $data->message = \mod_hiveforum\local\mentions::map_userids(
+            (string) $data->message,
+            fn(int $userid): int => (int) $this->get_mappingid('user', $userid, $samesite ? $userid : 0)
+        );
         $newid = $DB->insert_record('hiveforum_posts', $data);
         $this->set_mapping('hiveforum_post', $oldid, $newid, true);
     }

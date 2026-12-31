@@ -21,34 +21,54 @@
  *
  * @module     mod_hiveforum/Thread
  * @author     Grimwaldun <crymson.dev@gmail.com>
+ * @copyright  2026 Hiveforum contributors
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import Composer from '@moodle/lms/mod_hiveforum/common/Composer';
+import Composer, {clearDraft} from '@moodle/lms/mod_hiveforum/common/Composer';
 import ConfirmDialog from '@moodle/lms/mod_hiveforum/common/ConfirmDialog';
 import Icon from '@moodle/lms/mod_hiveforum/common/Icon';
 import {StringsProvider, useStrings} from '@moodle/lms/mod_hiveforum/common/i18n';
-import {exception, toast} from '@moodle/lms/mod_hiveforum/common/notify';
+import {exception, toast, unexpected} from '@moodle/lms/mod_hiveforum/common/notify';
 import {htmlExcerpt} from '@moodle/lms/mod_hiveforum/common/text';
-import {addPost, deletePost, getDiscussion, toggleAccepted, updatePost} from '@moodle/lms/mod_hiveforum/common/repository';
+import {
+    addPost, countNewPosts, deletePost, getDiscussion, toggleAccepted, updatePost,
+} from '@moodle/lms/mod_hiveforum/common/repository';
 import type {Discussion, Post, ThreadProps, User} from '@moodle/lms/mod_hiveforum/common/types';
-import {ThreadContext, type ThreadActions} from '@moodle/lms/mod_hiveforum/thread/context';
+import {createUiStore, ThreadContext, type ThreadActions} from '@moodle/lms/mod_hiveforum/thread/context';
 import PostItem from '@moodle/lms/mod_hiveforum/thread/PostItem';
 import ThreadHeader from '@moodle/lms/mod_hiveforum/thread/ThreadHeader';
-import {buildTree} from '@moodle/lms/mod_hiveforum/thread/tree';
+import {buildTree, type PostNode} from '@moodle/lms/mod_hiveforum/thread/tree';
 
-/** Scroll to a post and flash it. */
+const lastId = (posts: Post[]): number => Math.max(0, ...posts.map((p) => p.id));
+
+/** Scroll to a post, give it the focus and flash it. */
 const focusPost = (postid: number, setHighlighted: (id: number | null) => void) => {
     window.requestAnimationFrame(() => {
         const el = document.getElementById(`p${postid}`);
         if (el) {
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'});
+            el.focus({preventScroll: true});
         }
         setHighlighted(postid);
         window.setTimeout(() => setHighlighted(null), 2400);
     });
+};
+
+/** The post to go to once this one and its replies are deleted: the next one, else the previous one. */
+const neighbourOf = (postid: number): HTMLElement | undefined => {
+    const article = document.getElementById(`p${postid}`);
+    const item = article?.closest('li');
+    if (!article || !item) {
+        return undefined;
+    }
+    const others = Array.from(document.querySelectorAll<HTMLElement>('.hf-thread article.hf-post'))
+        .filter((other) => !item.contains(other));
+    // eslint-disable-next-line no-bitwise
+    const after = (other: HTMLElement) => !!(article.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return others.find(after) ?? others[others.length - 1];
 };
 
 function ThreadView(props: ThreadProps) {
@@ -57,15 +77,18 @@ function ThreadView(props: ThreadProps) {
 
     const [discussion, setDiscussion] = useState<Discussion>(props.discussion);
     const [posts, setPosts] = useState<Post[]>(props.posts);
-    const [replyingTo, setReplyingTo] = useState<number | null>(null);
-    const [editing, setEditing] = useState<number | null>(null);
-    const [highlighted, setHighlighted] = useState<number | null>(null);
-    const [incoming, setIncoming] = useState<{discussion: Discussion; posts: Post[]; count: number} | null>(null);
+    const [ui] = useState(createUiStore);
+    const setHighlighted = useCallback((highlighted: number | null) => ui.set({highlighted}), [ui]);
+    const [incoming, setIncoming] = useState(0);
+    const [refreshing, setRefreshing] = useState(false);
     const [toDelete, setToDelete] = useState<Post | null>(null);
-    const postsRef = useRef(posts);
-    postsRef.current = posts;
+    const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+    const editDirtyRef = useRef(false);
+    // Last post received from the server in a full load: own replies added since do not count.
+    const loadedRef = useRef(lastId(props.posts));
 
-    const {root, replies} = useMemo(() => buildTree(posts), [posts]);
+    const nodesRef = useRef(new Map<number, PostNode>());
+    const {root, replies} = useMemo(() => buildTree(posts, nodesRef.current), [posts]);
     const accepted = discussion.isquestion ? posts.find((p) => p.isaccepted) : undefined;
     const acceptedExcerpt = useMemo(() => (accepted ? htmlExcerpt(accepted.message, 180) : ''), [accepted?.message]);
     const participants = useMemo(() => {
@@ -91,12 +114,11 @@ function ThreadView(props: ThreadProps) {
             if (document.visibilityState !== 'visible') {
                 return;
             }
-            getDiscussion(discussion.id, false)
-                .then((result) => {
-                    const known = new Set(postsRef.current.map((p) => p.id));
-                    const fresh = result.posts.filter((p) => !known.has(p.id) && p.author.id !== currentuser?.id);
-                    if (fresh.length) {
-                        setIncoming({discussion: result.discussion, posts: result.posts, count: fresh.length});
+            const after = loadedRef.current;
+            countNewPosts(discussion.id, after)
+                .then(({count}) => {
+                    if (after === loadedRef.current) {
+                        setIncoming(count);
                     }
                 })
                 .catch(() => undefined); // Silent: a later check will retry.
@@ -107,21 +129,33 @@ function ThreadView(props: ThreadProps) {
             window.clearInterval(id);
             document.removeEventListener('visibilitychange', check);
         };
-    }, [discussion.id, pollinterval, currentuser?.id]);
+    }, [discussion.id, pollinterval]);
 
+    useEffect(() => {
+        if (props.cleardraft) {
+            clearDraft(props.cleardraft);
+        }
+    }, [props.cleardraft]);
+
+    /** Reload the thread (which also marks it as read) and go to the first new post. */
     const showIncoming = () => {
-        if (!incoming) {
-            return;
-        }
         const known = new Set(posts.map((p) => p.id));
-        const first = incoming.posts.find((p) => !known.has(p.id));
-        setDiscussion(incoming.discussion);
-        setPosts(incoming.posts);
-        setIncoming(null);
-        getDiscussion(discussion.id, true).catch(() => undefined); // Mark as read.
-        if (first) {
-            focusPost(first.id, setHighlighted);
-        }
+        setRefreshing(true);
+        getDiscussion(discussion.id, true)
+            .then((result) => {
+                const last = lastId(result.posts);
+                loadedRef.current = last;
+                setDiscussion(result.discussion);
+                // Keep a reply sent while the thread was loading.
+                setPosts((prev) => [...result.posts, ...prev.filter((p) => p.id > last)]);
+                setIncoming(0);
+                const first = result.posts.find((p) => !known.has(p.id));
+                if (first) {
+                    focusPost(first.id, setHighlighted);
+                }
+            })
+            .catch(exception)
+            .finally(() => setRefreshing(false));
     };
 
     const replacePost = useCallback((post: Post) => {
@@ -132,26 +166,27 @@ function ThreadView(props: ThreadProps) {
         try {
             const result = await addPost(discussion.id, parentid, message);
             setPosts((prev) => [...prev, result.post]);
-            setReplyingTo(null);
-            setDiscussion((prev) => ({...prev, following: true}));
+            ui.set({replyingTo: null});
+            setDiscussion((prev) => (prev.following ? prev : {...prev, following: true}));
             focusPost(result.post.id, setHighlighted);
         } catch (error) {
-            exception(error);
+            unexpected(error);
             throw error;
         }
-    }, [discussion.id]);
+    }, [discussion.id, ui, setHighlighted]);
 
     const update = useCallback(async(post: Post, message: string) => {
         try {
             const result = await updatePost(post.id, message);
             replacePost(result.post);
-            setEditing(null);
+            ui.set({editing: null});
+            window.requestAnimationFrame(() => document.getElementById(`p${post.id}`)?.focus({preventScroll: true}));
             toast(t('postupdated'));
         } catch (error) {
-            exception(error);
+            unexpected(error);
             throw error;
         }
-    }, [replacePost, t]);
+    }, [replacePost, t, ui]);
 
     const confirmDelete = (post: Post) => {
         deletePost(post.id)
@@ -161,6 +196,8 @@ function ThreadView(props: ThreadProps) {
                     return;
                 }
                 // Remove the post and its descendants.
+                const neighbour = neighbourOf(post.id);
+                window.requestAnimationFrame(() => neighbour?.focus());
                 setPosts((prev) => {
                     const removed = new Set([post.id]);
                     let changed = true;
@@ -186,35 +223,46 @@ function ThreadView(props: ThreadProps) {
     const accept = useCallback((post: Post) => {
         toggleAccepted(post.id)
             .then((result) => {
-                setPosts((prev) => prev.map((p) => ({...p, isaccepted: p.id === post.id ? result.accepted : false})));
+                setPosts((prev) => prev.map((p) => {
+                    const isaccepted = p.id === post.id && result.accepted;
+                    return p.isaccepted === isaccepted ? p : {...p, isaccepted};
+                }));
                 setDiscussion((prev) => ({...prev, resolved: result.resolved}));
                 toast(result.accepted ? t('answeraccepted') : t('answerunaccepted'));
             })
             .catch(exception);
     }, [t]);
 
-    const actions: ThreadActions = {
-        cmid: props.cmid,
-        discussion,
+    /** Close the post being edited, after a confirmation if its changes are not saved. */
+    const leaveEditing = useCallback((next: () => void) => {
+        if (ui.get().editing !== null && editDirtyRef.current) {
+            setPendingLeave(() => next);
+        } else {
+            next();
+        }
+    }, [ui]);
+
+    const {cmid} = props;
+    const canreply = discussion.canreply;
+    // Same object as long as nothing in it changes: otherwise every post would be rendered again.
+    const actions = useMemo<ThreadActions>(() => ({
+        cmid,
+        discussionid: discussion.id,
+        canreply,
         capabilities,
         currentuser,
-        replyingTo,
-        editing,
-        highlighted,
-        setReplyingTo: (id) => {
-            setReplyingTo(id);
-            setEditing(null);
-        },
-        setEditing: (id) => {
-            setEditing(id);
-            setReplyingTo(null);
+        ui,
+        setReplyingTo: (id) => leaveEditing(() => ui.set({replyingTo: id, editing: null})),
+        setEditing: (id) => leaveEditing(() => ui.set({editing: id, replyingTo: null})),
+        setEditDirty: (dirty) => {
+            editDirtyRef.current = dirty;
         },
         reply,
         update,
         remove: setToDelete,
         accept,
         replacePost,
-    };
+    }), [cmid, discussion.id, canreply, capabilities, currentuser, ui, leaveEditing, reply, update, accept, replacePost]);
 
     const replycount = Math.max(0, posts.length - 1);
 
@@ -279,11 +327,11 @@ function ThreadView(props: ThreadProps) {
                     </section>
                 )}
 
-                {incoming && (
+                {incoming > 0 && (
                     <div className="hf-incoming" role="status">
-                        <button type="button" className="hf-incoming__btn" onClick={showIncoming}>
+                        <button type="button" className="hf-incoming__btn" onClick={showIncoming} disabled={refreshing}>
                             <Icon name="arrowdown" size={16} />
-                            {t.plural(incoming.count, 'newreplyone', 'newreplymany')}
+                            {t.plural(incoming, 'newreplyone', 'newreplymany')}
                         </button>
                     </div>
                 )}
@@ -291,11 +339,21 @@ function ThreadView(props: ThreadProps) {
                 <ConfirmDialog
                     open={toDelete !== null}
                     title={toDelete?.isfirst ? t('deletediscussion') : t('deletepost')}
-                    message={toDelete?.isfirst ? t('deletediscussionconfirm') : t('deleteconfirm')}
+                    message={toDelete?.isfirst ? t('deletediscussionconfirm')
+                        : t(posts.some((p) => p.parentid === toDelete?.id) ? 'deleteconfirm' : 'deleteconfirmsingle')}
                     confirmLabel={t('delete')}
                     danger
                     onConfirm={() => toDelete && confirmDelete(toDelete)}
                     onClose={() => setToDelete(null)}
+                />
+                <ConfirmDialog
+                    open={pendingLeave !== null}
+                    title={t('discardedit')}
+                    message={t('discardeditconfirm')}
+                    confirmLabel={t('discard')}
+                    danger
+                    onConfirm={() => pendingLeave?.()}
+                    onClose={() => setPendingLeave(null)}
                 />
             </div>
         </ThreadContext.Provider>
